@@ -37,3 +37,10 @@ def create_fighter(db: Session, account_id: int, ring_name: str, weight_class: s
     db.commit()
     db.refresh(fighter)
     return fighter
+
+def get_fighter(db: Session, fighter_id: int) -> Fighter | None:
+    return db.get(Fighter, fighter_id)
+
+def list_account_fighters(db: Session, account_id: int) -> list[Fighter]:
+    stmt = select(Fighter).where(Fighter.account_id == account_id).order_by(Fighter.id.asc())
+    return list(db.scalars(stmt).all())

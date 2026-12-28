@@ -9,6 +9,8 @@ from apps.api.modules.fighters.service import (
     DuplicateFighterNameError,
     InvalidWeightClassError,
     create_fighter,
+    get_fighter,
+    list_account_fighters,
 )
 
 router = APIRouter(prefix="/fighters", tags=["fighters"])
@@ -27,3 +29,14 @@ def create_fighter_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except (DuplicateFighterNameError, InvalidWeightClassError) as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+@router.get("/{fighter_id}", response_model=FighterResponse)
+def get_fighter_endpoint(fighter_id: int, db: Session = Depends(get_db)) -> FighterResponse:
+    fighter = get_fighter(db, fighter_id)
+    if fighter is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Fighter not found")
+    return fighter
+
+@router.get("/account/{account_id}", response_model=list[FighterResponse])
+def list_account_fighters_endpoint(account_id: int, db: Session = Depends(get_db)) -> list[FighterResponse]:
+    return list_account_fighters(db, account_id)

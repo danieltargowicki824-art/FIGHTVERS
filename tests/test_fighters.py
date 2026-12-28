@@ -45,7 +45,19 @@ def test_fighter_creation_and_constraints():
 
         ok = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "MW"})
         assert ok.status_code == 201
-        assert ok.json()["wins"] == 0
+        fighter = ok.json()
+        assert fighter["wins"] == 0
+
+        got = client.get(f"/fighters/{fighter['id']}")
+        assert got.status_code == 200
+        assert got.json()["ring_name"] == "Iron Wolf"
+
+        missing = client.get("/fighters/99999")
+        assert missing.status_code == 404
+
+        roster = client.get(f"/fighters/account/{acc1['id']}")
+        assert roster.status_code == 200
+        assert len(roster.json()) == 1
 
         dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
         assert dup.status_code == 409
