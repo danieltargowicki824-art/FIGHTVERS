@@ -1,7 +1,8 @@
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, status
 from sqlalchemy.orm import Session
 from apps.api.db import get_db
 from apps.api.modules.auth.models import Account
+from apps.api.modules.auth.rate_limit import login_rate_limiter
 from apps.api.modules.auth.schemas import (
     AccountRegisterRequest,
     AccountResponse,
@@ -52,7 +53,11 @@ def register_account_endpoint(payload: AccountRegisterRequest, db: Session = Dep
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
 
 @router.post("/login", response_model=LoginResponse)
-def login_endpoint(payload: LoginRequest, db: Session = Depends(get_db)) -> LoginResponse:
+def login_endpoint(payload: LoginRequest, request: Request, db: Session = Depends(get_db)) -> LoginResponse:
+    client_ip = request.client.host if request.client else "unknown"
+    key = f"{client_ip}:{payload.identifier.strip().lower()}"
+    if not login_rate_limiter.check_and_record(key):
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="Too many login attempts")
     try:
         account = authenticate_account(db, payload.identifier, payload.password)
     except InvalidCredentialsError as exc:
