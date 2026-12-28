@@ -6,17 +6,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
 type Tab = "leaderboard" | "challenges" | "seasons";
 
-const WEIGHT_CLASSES = [
-  "STRAWWEIGHT",
-  "FLYWEIGHT",
-  "BANTAMWEIGHT",
-  "FEATHERWEIGHT",
-  "LIGHTWEIGHT",
-  "WELTERWEIGHT",
-  "MIDDLEWEIGHT",
-  "LIGHT_HEAVYWEIGHT",
-  "HEAVYWEIGHT",
-];
+const WEIGHT_CLASSES = ["LW", "WW", "MW", "LHW", "HW"];
 
 export function App() {
   const [tab, setTab] = useState<Tab>("leaderboard");
@@ -337,3 +327,4 @@ export function App() {
     </main>
   );
 }
+
