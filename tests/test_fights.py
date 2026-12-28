@@ -14,9 +14,9 @@ def test_deterministic_fight_and_constraints(api_client):
         h1 = {"Authorization": f"Bearer {t1}"}
         h2 = {"Authorization": f"Bearer {t2}"}
 
-        f1 = client.post("/fighters", headers=h1, json={"account_id": a1["id"], "ring_name": "Alpha", "weight_class": "MW"}).json()
-        f2 = client.post("/fighters", headers=h2, json={"account_id": a2["id"], "ring_name": "Beta", "weight_class": "MW"}).json()
-        f_hw = client.post("/fighters", headers=h2, json={"account_id": a2["id"], "ring_name": "Titan", "weight_class": "HW"}).json()
+        f1 = client.post("/fighters", headers=h1, json={"account_id": a1["id"], "ring_name": "Alpha", "gender": "MALE", "weight_class": "M_MW"}).json()
+        f2 = client.post("/fighters", headers=h2, json={"account_id": a2["id"], "ring_name": "Beta", "gender": "MALE", "weight_class": "M_MW"}).json()
+        f_hw = client.post("/fighters", headers=h2, json={"account_id": a2["id"], "ring_name": "Titan", "gender": "MALE", "weight_class": "M_HW"}).json()
 
         assert client.post("/fights/simulate", headers=h2, json={"fighter_a_id": f1["id"], "fighter_b_id": f2["id"]}).status_code == 403
         assert client.post("/fights/simulate", headers=h1, json={"fighter_a_id": f1["id"], "fighter_b_id": f1["id"]}).status_code == 409
@@ -60,12 +60,12 @@ def test_simulate_fight_settles_active_season_standings(db_session_factory):
         db.add_all([a1, a2])
         db.flush()
 
-        f1 = Fighter(account_id=a1.id, ring_name="Alpha", weight_class="MW", stance="ORTHODOX")
-        f2 = Fighter(account_id=a2.id, ring_name="Beta", weight_class="MW", stance="SOUTHPAW")
+        f1 = Fighter(account_id=a1.id, ring_name="Alpha", gender="MALE", weight_class="M_MW", stance="ORTHODOX")
+        f2 = Fighter(account_id=a2.id, ring_name="Beta", gender="MALE", weight_class="M_MW", stance="SOUTHPAW")
         db.add_all([f1, f2])
         db.flush()
 
-        season = create_season(db, name="Sim Season MW", weight_class="MW")
+        season = create_season(db, name="Sim Season M_MW", weight_class="M_MW")
         enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
         enroll_fighter(db, actor_account_id=a2.id, season_id=season.id, fighter_id=f2.id)
 

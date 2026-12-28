@@ -28,24 +28,24 @@ def test_seasons_create_list_and_validation(api_client: TestClient):
     bad = client.post("/seasons", headers=h1, json={"name": "Bad Season", "weight_class": "INVALID"})
     assert bad.status_code == 400
 
-    created = client.post("/seasons", headers=h1, json={"name": "Season 1 MW", "weight_class": "mw"})
+    created = client.post("/seasons", headers=h1, json={"name": "Season 1 MW", "weight_class": "m_mw"})
     assert created.status_code == 201, created.text
     season_id = created.json()["id"]
-    assert created.json()["weight_class"] == "MW"
+    assert created.json()["weight_class"] == "M_MW"
     assert created.json()["status"] == "ACTIVE"
 
-    dup = client.post("/seasons", headers=h1, json={"name": "Season 1 MW", "weight_class": "MW"})
+    dup = client.post("/seasons", headers=h1, json={"name": "Season 1 MW", "gender": "MALE", "weight_class": "M_MW"})
     assert dup.status_code == 409
 
-    listed = client.get("/seasons", params={"weight_class": "MW"})
+    listed = client.get("/seasons", params={"gender": "MALE", "weight_class": "M_MW"})
     assert listed.status_code == 200
     assert len(listed.json()) == 1
 
-    f_mw = client.post("/fighters", headers=h1, json={"account_id": acc1_data["id"], "ring_name": "MW Champ", "weight_class": "MW"})
+    f_mw = client.post("/fighters", headers=h1, json={"account_id": acc1_data["id"], "ring_name": "MW Champ", "gender": "MALE", "weight_class": "M_MW"})
     assert f_mw.status_code == 201, f_mw.text
     f_mw_id = f_mw.json()["id"]
 
-    f_ww = client.post("/fighters", headers=h2, json={"account_id": acc2_data["id"], "ring_name": "WW Guy", "weight_class": "WW"})
+    f_ww = client.post("/fighters", headers=h2, json={"account_id": acc2_data["id"], "ring_name": "WW Guy", "gender": "MALE", "weight_class": "M_WW"})
     assert f_ww.status_code == 201, f_ww.text
     f_ww_id = f_ww.json()["id"]
 
@@ -84,12 +84,12 @@ def test_season_standings_point_updates(db_session_factory):
         db.add_all([a1, a2])
         db.flush()
 
-        f1 = Fighter(account_id=a1.id, ring_name="One", weight_class="MW")
-        f2 = Fighter(account_id=a2.id, ring_name="Two", weight_class="MW")
+        f1 = Fighter(account_id=a1.id, ring_name="One", gender="MALE", weight_class="M_MW")
+        f2 = Fighter(account_id=a2.id, ring_name="Two", gender="MALE", weight_class="M_MW")
         db.add_all([f1, f2])
         db.flush()
 
-        season = create_season(db, name="Points Season MW", weight_class="MW")
+        season = create_season(db, name="Points Season M_MW", weight_class="M_MW")
         enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
         enroll_fighter(db, actor_account_id=a2.id, season_id=season.id, fighter_id=f2.id)
 
@@ -114,11 +114,11 @@ def test_season_fight_settlement_is_idempotent(db_session_factory):
         a1 = Account(player_id=p1.id, username="idem_one", email="i1@example.com", password_hash="x")
         db.add(a1)
         db.flush()
-        f1 = Fighter(account_id=a1.id, ring_name="Idem Champ", weight_class="MW")
+        f1 = Fighter(account_id=a1.id, ring_name="Idem Champ", gender="MALE", weight_class="M_MW")
         db.add(f1)
         db.flush()
 
-        season = create_season(db, name="Idem Season MW", weight_class="MW")
+        season = create_season(db, name="Idem Season M_MW", weight_class="M_MW")
         enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
 
         first = record_season_fight_result(db, season.id, f1.id, "WIN", fight_id=101)

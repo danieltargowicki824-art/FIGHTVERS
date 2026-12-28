@@ -1,7 +1,7 @@
 
 def test_fighter_creation_constraints_and_leaderboard(api_client):
     client = api_client
-    no_auth = client.post("/fighters", json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
+    no_auth = client.post("/fighters", json={"account_id": 999, "ring_name": "Ghost", "gender": "MALE", "weight_class": "M_MW"})
     assert no_auth.status_code == 401
 
     p = client.post("/auth/players").json()
@@ -17,13 +17,13 @@ def test_fighter_creation_constraints_and_leaderboard(api_client):
     token1 = client.post("/auth/login", json={"identifier": "mgr1@example.com", "password": "SecretPass123!"}).json()["access_token"]
     headers1 = {"Authorization": f"Bearer {token1}"}
 
-    no_acc = client.post("/fighters", headers=headers1, json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
+    no_acc = client.post("/fighters", headers=headers1, json={"account_id": 999, "ring_name": "Ghost", "gender": "MALE", "weight_class": "M_MW"})
     assert no_acc.status_code == 403
 
-    forbidden = client.post("/fighters", headers=headers1, json={"account_id": acc2["id"], "ring_name": "Other", "weight_class": "MW"})
+    forbidden = client.post("/fighters", headers=headers1, json={"account_id": acc2["id"], "ring_name": "Other", "gender": "MALE", "weight_class": "M_MW"})
     assert forbidden.status_code == 403
 
-    ok = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "MW"})
+    ok = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "gender": "MALE", "weight_class": "M_MW"})
     assert ok.status_code == 201
     fighter = ok.json()
     assert fighter["wins"] == 0
@@ -39,12 +39,12 @@ def test_fighter_creation_constraints_and_leaderboard(api_client):
     assert roster.status_code == 200
     assert len(roster.json()) == 1
 
-    lb = client.get("/fighters/leaderboard", params={"weight_class": "MW", "limit": 10})
+    lb = client.get("/fighters/leaderboard", params={"gender": "MALE", "weight_class": "M_MW", "limit": 10})
     assert lb.status_code == 200
     assert len(lb.json()) == 1
 
     bad_lb = client.get("/fighters/leaderboard", params={"weight_class": "INVALID"})
     assert bad_lb.status_code == 400
 
-    dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
+    dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "gender": "MALE", "weight_class": "M_LW"})
     assert dup.status_code == 409

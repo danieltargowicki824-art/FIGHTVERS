@@ -31,11 +31,11 @@ def test_challenge_lifecycle_and_ownership(api_client: TestClient):
     h1 = _login_headers(client, "c1@example.com", "SecretPass123!")
     h2 = _login_headers(client, "c2@example.com", "SecretPass123!")
 
-    f1 = client.post("/fighters", headers=h1, json={"account_id": acc1_data["id"], "ring_name": "Alpha", "weight_class": "MW"})
+    f1 = client.post("/fighters", headers=h1, json={"account_id": acc1_data["id"], "ring_name": "Alpha", "gender": "MALE", "weight_class": "M_MW"})
     assert f1.status_code == 201, f1.text
     f1_data = f1.json()
 
-    f2 = client.post("/fighters", headers=h2, json={"account_id": acc2_data["id"], "ring_name": "Beta", "weight_class": "MW"})
+    f2 = client.post("/fighters", headers=h2, json={"account_id": acc2_data["id"], "ring_name": "Beta", "gender": "MALE", "weight_class": "M_MW"})
     assert f2.status_code == 201, f2.text
     f2_data = f2.json()
 

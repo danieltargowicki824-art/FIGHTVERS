@@ -13,6 +13,8 @@ from apps.api.modules.fights import models as _fight_models  # noqa: F401
 from apps.api.modules.fights.router import router as fights_router
 from apps.api.modules.seasons import models as _season_models  # noqa: F401
 from apps.api.modules.seasons.router import router as seasons_router
+from apps.api.modules.physiology import models as physiology_models  # noqa: F401
+from apps.api.modules.physiology.router import router as physiology_router
 
 
 @asynccontextmanager
@@ -27,6 +29,7 @@ app.include_router(fighters_router)
 app.include_router(fights_router)
 app.include_router(challenges_router)
 app.include_router(seasons_router)
+app.include_router(physiology_router)
 
 allowed_origins = [
     origin.strip()

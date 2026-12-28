@@ -1,5 +1,6 @@
-from pwdlib import PasswordHash
+﻿from pwdlib import PasswordHash
 from sqlalchemy import func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from apps.api.modules.auth.models import MAX_ACCOUNTS_PER_PLAYER, Account, AuditLog, Player
 
@@ -25,7 +26,12 @@ def create_player(db: Session) -> Player:
     return player
 
 def register_account(db: Session, player_id: int, username: str, email: str, password: str) -> Account:
-    player = db.get(Player, player_id)
+    dialect = db.get_bind().dialect.name if db.get_bind() is not None else ""
+
+    stmt = select(Player).where(Player.id == player_id)
+    if dialect == "postgresql":
+        stmt = stmt.with_for_update()
+    player = db.execute(stmt).scalar_one_or_none()
     if player is None:
         raise PlayerNotFoundError("Player not found")
 
@@ -51,7 +57,11 @@ def register_account(db: Session, player_id: int, username: str, email: str, pas
     )
     db.add(account)
     db.add(AuditLog(player_id=player_id, action="ACCOUNT_REGISTERED", detail=f"username={normalized_username}"))
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        raise DuplicateAccountError("Username or email already exists") from exc
     db.refresh(account)
     return account
 
