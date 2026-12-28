@@ -3,6 +3,32 @@
   detail: string;
 }
 
+export interface RegisterAccountPayload {
+  player_id: number;
+  username: string;
+  email: string;
+  password: string;
+}
+
+export interface CreateFighterPayload {
+  account_id: number;
+  ring_name: string;
+  weight_class: string;
+  stance?: string;
+}
+
+export interface CreateChallengePayload {
+  challenger_fighter_id: number;
+  defender_fighter_id: number;
+  season_id?: number;
+}
+
+export interface SimulateFightPayload {
+  fighter_a_id: number;
+  fighter_b_id: number;
+  season_id?: number;
+}
+
 export class FightverseApiClient {
   private readonly baseUrl: string;
   private token: string | null;
@@ -41,6 +67,26 @@ export class FightverseApiClient {
     return data as T;
   }
 
+  createPlayer() {
+    return this.request<{ id: number; created_at: string }>("/auth/players", {
+      method: "POST",
+    });
+  }
+
+  registerAccount(payload: RegisterAccountPayload) {
+    return this.request<{
+      id: number;
+      player_id: number;
+      username: string;
+      email: string;
+      status: string;
+      created_at: string;
+    }>("/auth/accounts/register", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
   login(identifier: string, password: string) {
     return this.request<{
       access_token: string;
@@ -61,13 +107,61 @@ export class FightverseApiClient {
     return this.request<Array<Record<string, unknown>>>(`/fighters/leaderboard?${params.toString()}`);
   }
 
-  listSeasons(weightClass?: string) {
-    const q = weightClass ? `?weight_class=${encodeURIComponent(weightClass)}` : "";
-    return this.request<Array<Record<string, unknown>>>(`/seasons${q}`);
+  listAccountFighters(accountId: number) {
+    return this.request<Array<Record<string, unknown>>>(`/fighters/account/${accountId}`);
+  }
+
+  createFighter(payload: CreateFighterPayload) {
+    return this.request<Record<string, unknown>>("/fighters", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
   }
 
   listChallenges(fighterId?: number) {
     const q = fighterId !== undefined ? `?fighter_id=${fighterId}` : "";
     return this.request<Array<Record<string, unknown>>>(`/challenges${q}`);
+  }
+
+  createChallenge(payload: CreateChallengePayload) {
+    return this.request<Record<string, unknown>>("/challenges", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  acceptChallenge(challengeId: number) {
+    return this.request<Record<string, unknown>>(`/challenges/${challengeId}/accept`, {
+      method: "POST",
+    });
+  }
+
+  declineChallenge(challengeId: number) {
+    return this.request<Record<string, unknown>>(`/challenges/${challengeId}/decline`, {
+      method: "POST",
+    });
+  }
+
+  simulateFight(payload: SimulateFightPayload) {
+    return this.request<Record<string, unknown>>("/fights/simulate", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+  }
+
+  listSeasons(weightClass?: string) {
+    const q = weightClass ? `?weight_class=${encodeURIComponent(weightClass)}` : "";
+    return this.request<Array<Record<string, unknown>>>(`/seasons${q}`);
+  }
+
+  enrollSeason(seasonId: number, fighterId: number) {
+    return this.request<Record<string, unknown>>(`/seasons/${seasonId}/enroll`, {
+      method: "POST",
+      body: JSON.stringify({ fighter_id: fighterId }),
+    });
+  }
+
+  getSeasonStandings(seasonId: number) {
+    return this.request<Array<Record<string, unknown>>>(`/seasons/${seasonId}/standings`);
   }
 }
