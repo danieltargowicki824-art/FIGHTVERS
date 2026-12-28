@@ -86,3 +86,44 @@ def test_seasons_create_list_and_validation():
     finally:
         login_rate_limiter.reset()
         app.dependency_overrides.clear()
+def test_season_standings_point_updates():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from apps.api.db import Base
+    from apps.api.modules.auth.models import Account, Player
+    from apps.api.modules.fighters.models import Fighter
+    from apps.api.modules.seasons.service import create_season, enroll_fighter, list_standings, record_season_fight_result
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    with Session() as db:
+        p1 = Player()
+        p2 = Player()
+        db.add_all([p1, p2])
+        db.flush()
+
+        a1 = Account(player_id=p1.id, username="s_one", email="s1@example.com", password_hash="x")
+        a2 = Account(player_id=p2.id, username="s_two", email="s2@example.com", password_hash="x")
+        db.add_all([a1, a2])
+        db.flush()
+
+        f1 = Fighter(account_id=a1.id, ring_name="One", weight_class="MW")
+        f2 = Fighter(account_id=a2.id, ring_name="Two", weight_class="MW")
+        db.add_all([f1, f2])
+        db.flush()
+
+        season = create_season(db, name="Points Season MW", weight_class="MW")
+        enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
+        enroll_fighter(db, actor_account_id=a2.id, season_id=season.id, fighter_id=f2.id)
+
+        record_season_fight_result(db, season.id, f1.id, "WIN")
+        record_season_fight_result(db, season.id, f2.id, "LOSS")
+        record_season_fight_result(db, season.id, f2.id, "DRAW")
+
+        standings = list_standings(db, season.id)
+        assert [row.fighter_id for row in standings] == [f1.id, f2.id]
+        assert standings[0].points == 3
+        assert standings[1].points == 1

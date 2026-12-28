@@ -86,3 +86,31 @@ def list_standings(db: Session, season_id: int) -> list[SeasonEntry]:
         )
     )
     return list(db.scalars(stmt).all())
+def record_season_fight_result(
+    db: Session,
+    season_id: int,
+    fighter_id: int,
+    outcome: str,
+) -> SeasonEntry | None:
+    entry = db.scalar(
+        select(SeasonEntry).where(
+            SeasonEntry.season_id == season_id,
+            SeasonEntry.fighter_id == fighter_id,
+        )
+    )
+    if entry is None:
+        return None
+    normalized = outcome.strip().upper()
+    if normalized == "WIN":
+        entry.wins += 1
+        entry.points += 3
+    elif normalized == "DRAW":
+        entry.draws += 1
+        entry.points += 1
+    elif normalized == "LOSS":
+        entry.losses += 1
+    else:
+        raise ValueError("Invalid fight outcome")
+    db.commit()
+    db.refresh(entry)
+    return entry
