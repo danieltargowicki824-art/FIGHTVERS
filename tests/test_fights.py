@@ -1,25 +1,6 @@
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-from apps.api.db import Base, get_db
-from apps.api.main import app
 
-def test_deterministic_fight_and_constraints():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-    def override_get_db():
-        db = Session()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
-
+def test_deterministic_fight_and_constraints(api_client):
+    client = api_client
     try:
         assert client.post("/fights/simulate", json={"fighter_a_id": 1, "fighter_b_id": 2}).status_code == 401
 
@@ -59,23 +40,16 @@ def test_deterministic_fight_and_constraints():
         assert hist_ok.status_code == 200
         assert len(hist_ok.json()) == 2
     finally:
-        app.dependency_overrides.clear()
+        pass
 
-def test_simulate_fight_settles_active_season_standings():
-    from sqlalchemy import create_engine
-    from sqlalchemy.orm import sessionmaker
-    from sqlalchemy.pool import StaticPool
-    from apps.api.db import Base
+
+def test_simulate_fight_settles_active_season_standings(db_session_factory):
     from apps.api.modules.auth.models import Account, Player
     from apps.api.modules.fighters.models import Fighter
     from apps.api.modules.fights.service import simulate_fight
     from apps.api.modules.seasons.service import create_season, enroll_fighter, list_standings
 
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-    with Session() as db:
+    with db_session_factory() as db:
         p1 = Player()
         p2 = Player()
         db.add_all([p1, p2])

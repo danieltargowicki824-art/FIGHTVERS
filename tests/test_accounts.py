@@ -1,7 +1,4 @@
 import pytest
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from apps.api.db import Base
 from apps.api.modules.auth.models import Account
 from apps.api.modules.auth.service import (
     AccountLimitError,
@@ -11,11 +8,9 @@ from apps.api.modules.auth.service import (
     register_account,
 )
 
-def test_account_limit_and_hashing():
-    engine = create_engine("sqlite:///:memory:")
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(bind=engine)
-    with Session() as db:
+
+def test_account_limit_and_hashing(db_session_factory):
+    with db_session_factory() as db:
         player = create_player(db)
         for i in range(3):
             acc = register_account(db, player.id, f"fighter_{i}", f"f{i}@example.com", "SecretPass123!")

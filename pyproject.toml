@@ -13,3 +13,7 @@ dependencies = [
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+filterwarnings = [
+    "ignore:.*httpx2.*:DeprecationWarning",
+    "ignore:.*starlette.testclient.*:DeprecationWarning",
+]

@@ -1,27 +1,9 @@
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-from apps.api.db import Base, get_db
-from apps.api.main import app
 from apps.api.modules.auth.rate_limit import login_rate_limiter
 
-def test_auth_register_login_and_rate_limit():
+
+def test_auth_register_login_and_rate_limit(api_client):
+    client = api_client
     login_rate_limiter.reset()
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
-    def override_get_db():
-        db = Session()
-        try:
-            yield db
-        finally:
-            db.close()
-
-    app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
-
     try:
         p = client.post("/auth/players")
         assert p.status_code == 201
@@ -51,4 +33,3 @@ def test_auth_register_login_and_rate_limit():
         assert "access_token" in ok.json()
     finally:
         login_rate_limiter.reset()
-        app.dependency_overrides.clear()

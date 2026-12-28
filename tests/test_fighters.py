@@ -1,72 +1,50 @@
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-from apps.api.db import Base, get_db
-from apps.api.main import app
 
-def test_fighter_creation_constraints_and_leaderboard():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+def test_fighter_creation_constraints_and_leaderboard(api_client):
+    client = api_client
+    no_auth = client.post("/fighters", json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
+    assert no_auth.status_code == 401
 
-    def override_get_db():
-        db = Session()
-        try:
-            yield db
-        finally:
-            db.close()
+    p = client.post("/auth/players").json()
+    acc1 = client.post(
+        "/auth/accounts/register",
+        json={"player_id": p["id"], "username": "mgr1", "email": "mgr1@example.com", "password": "SecretPass123!"},
+    ).json()
+    acc2 = client.post(
+        "/auth/accounts/register",
+        json={"player_id": p["id"], "username": "mgr2", "email": "mgr2@example.com", "password": "SecretPass123!"},
+    ).json()
 
-    app.dependency_overrides[get_db] = override_get_db
-    client = TestClient(app)
+    token1 = client.post("/auth/login", json={"identifier": "mgr1@example.com", "password": "SecretPass123!"}).json()["access_token"]
+    headers1 = {"Authorization": f"Bearer {token1}"}
 
-    try:
-        no_auth = client.post("/fighters", json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
-        assert no_auth.status_code == 401
+    no_acc = client.post("/fighters", headers=headers1, json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
+    assert no_acc.status_code == 403
 
-        p = client.post("/auth/players").json()
-        acc1 = client.post(
-            "/auth/accounts/register",
-            json={"player_id": p["id"], "username": "mgr1", "email": "mgr1@example.com", "password": "SecretPass123!"},
-        ).json()
-        acc2 = client.post(
-            "/auth/accounts/register",
-            json={"player_id": p["id"], "username": "mgr2", "email": "mgr2@example.com", "password": "SecretPass123!"},
-        ).json()
+    forbidden = client.post("/fighters", headers=headers1, json={"account_id": acc2["id"], "ring_name": "Other", "weight_class": "MW"})
+    assert forbidden.status_code == 403
 
-        token1 = client.post("/auth/login", json={"identifier": "mgr1@example.com", "password": "SecretPass123!"}).json()["access_token"]
-        headers1 = {"Authorization": f"Bearer {token1}"}
+    ok = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "MW"})
+    assert ok.status_code == 201
+    fighter = ok.json()
+    assert fighter["wins"] == 0
 
-        no_acc = client.post("/fighters", headers=headers1, json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
-        assert no_acc.status_code == 403
+    got = client.get(f"/fighters/{fighter['id']}")
+    assert got.status_code == 200
+    assert got.json()["ring_name"] == "Iron Wolf"
 
-        forbidden = client.post("/fighters", headers=headers1, json={"account_id": acc2["id"], "ring_name": "Other", "weight_class": "MW"})
-        assert forbidden.status_code == 403
+    missing = client.get("/fighters/99999")
+    assert missing.status_code == 404
 
-        ok = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "MW"})
-        assert ok.status_code == 201
-        fighter = ok.json()
-        assert fighter["wins"] == 0
+    roster = client.get(f"/fighters/account/{acc1['id']}")
+    assert roster.status_code == 200
+    assert len(roster.json()) == 1
 
-        got = client.get(f"/fighters/{fighter['id']}")
-        assert got.status_code == 200
-        assert got.json()["ring_name"] == "Iron Wolf"
+    lb = client.get("/fighters/leaderboard", params={"weight_class": "MW", "limit": 10})
+    assert lb.status_code == 200
+    assert len(lb.json()) == 1
 
-        missing = client.get("/fighters/99999")
-        assert missing.status_code == 404
+    bad_lb = client.get("/fighters/leaderboard", params={"weight_class": "INVALID"})
+    assert bad_lb.status_code == 400
 
-        roster = client.get(f"/fighters/account/{acc1['id']}")
-        assert roster.status_code == 200
-        assert len(roster.json()) == 1
-
-        lb = client.get("/fighters/leaderboard", params={"weight_class": "MW", "limit": 10})
-        assert lb.status_code == 200
-        assert len(lb.json()) == 1
-
-        bad_lb = client.get("/fighters/leaderboard", params={"weight_class": "INVALID"})
-        assert bad_lb.status_code == 400
-
-        dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
-        assert dup.status_code == 409
-    finally:
-        app.dependency_overrides.clear()
+    dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
+    assert dup.status_code == 409
