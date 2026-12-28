@@ -17,3 +17,6 @@ app.include_router(fights_router)
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "fightverse-api"}
+from apps.api.modules.challenges import models as _challenge_models  # noqa: F401
+from apps.api.modules.challenges.router import router as challenges_router
+app.include_router(challenges_router)
