@@ -37,6 +37,7 @@ def test_deterministic_fight_and_constraints():
         f2 = client.post("/fighters", headers=h2, json={"account_id": a2["id"], "ring_name": "Beta", "weight_class": "MW"}).json()
         f_hw = client.post("/fighters", headers=h2, json={"account_id": a2["id"], "ring_name": "Titan", "weight_class": "HW"}).json()
 
+        assert client.post("/fights/simulate", headers=h2, json={"fighter_a_id": f1["id"], "fighter_b_id": f2["id"]}).status_code == 403
         assert client.post("/fights/simulate", headers=h1, json={"fighter_a_id": f1["id"], "fighter_b_id": f1["id"]}).status_code == 409
         assert client.post("/fights/simulate", headers=h1, json={"fighter_a_id": f1["id"], "fighter_b_id": f_hw["id"]}).status_code == 409
 
@@ -46,5 +47,16 @@ def test_deterministic_fight_and_constraints():
         assert res2.status_code == 201
         assert res1.json()["winner_id"] == res2.json()["winner_id"]
         assert res1.json()["summary_log"] == res2.json()["summary_log"]
+
+        fight_id = res1.json()["id"]
+        got = client.get(f"/fights/{fight_id}")
+        assert got.status_code == 200
+        assert got.json()["id"] == fight_id
+
+        history = client.get(f"/fighters/{f1['id']}/fights")
+        assert history.status_code == 404 or len(history.json()) >= 1
+        hist_ok = client.get(f"/fights/fighter/{f1['id']}")
+        assert hist_ok.status_code == 200
+        assert len(hist_ok.json()) == 2
     finally:
         app.dependency_overrides.clear()

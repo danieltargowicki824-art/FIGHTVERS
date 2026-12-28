@@ -1,4 +1,5 @@
 import hashlib
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.modules.auth.models import Account, AuditLog
 from apps.api.modules.fighters.models import Fighter
@@ -10,6 +11,9 @@ class FighterNotFoundError(Exception):
 class InvalidMatchupError(Exception):
     pass
 
+class FighterOwnershipError(Exception):
+    pass
+
 def _stance_bonus(stance_a: str, stance_b: str) -> int:
     if stance_a == "ORTHODOX" and stance_b == "SOUTHPAW":
         return 2
@@ -17,7 +21,14 @@ def _stance_bonus(stance_a: str, stance_b: str) -> int:
         return -2
     return 0
 
-def simulate_fight(db: Session, fighter_a_id: int, fighter_b_id: int, seed: int = 42, rounds: int = 3) -> Fight:
+def simulate_fight(
+    db: Session,
+    fighter_a_id: int,
+    fighter_b_id: int,
+    seed: int = 42,
+    rounds: int = 3,
+    actor_account_id: int | None = None,
+) -> Fight:
     if fighter_a_id == fighter_b_id:
         raise InvalidMatchupError("Fighter cannot fight themselves")
 
@@ -25,6 +36,9 @@ def simulate_fight(db: Session, fighter_a_id: int, fighter_b_id: int, seed: int 
     fighter_b = db.get(Fighter, fighter_b_id)
     if fighter_a is None or fighter_b is None:
         raise FighterNotFoundError("One or both fighters not found")
+
+    if actor_account_id is not None and fighter_a.account_id != actor_account_id:
+        raise FighterOwnershipError("Authenticated account does not own fighter_a")
 
     if fighter_a.weight_class != fighter_b.weight_class:
         raise InvalidMatchupError("Fighters must be in the same weight class")
@@ -90,3 +104,14 @@ def simulate_fight(db: Session, fighter_a_id: int, fighter_b_id: int, seed: int 
     db.commit()
     db.refresh(fight)
     return fight
+
+def get_fight(db: Session, fight_id: int) -> Fight | None:
+    return db.get(Fight, fight_id)
+
+def list_fighter_fights(db: Session, fighter_id: int) -> list[Fight]:
+    stmt = (
+        select(Fight)
+        .where((Fight.fighter_a_id == fighter_id) | (Fight.fighter_b_id == fighter_id))
+        .order_by(Fight.id.desc())
+    )
+    return list(db.scalars(stmt).all())
