@@ -66,3 +66,44 @@ def test_accept_challenge_rolls_back_fight_on_failure(monkeypatch, db_session_fa
         assert refreshed_challenge.status == "PENDING"
     finally:
         db.close()
+
+
+def test_create_fighter_invalid_weight_class_returns_400(api_client, db_session_factory) -> None:
+    from apps.api.modules.auth.models import Account
+    from apps.api.modules.auth.router import get_current_account
+
+    db = db_session_factory()
+    try:
+        player = api_client.post("/auth/players")
+        assert player.status_code == 201
+        player_id = player.json()["id"]
+
+        account = Account(
+            player_id=player_id,
+            username="reg400",
+            email="reg_400@fightverse.local",
+            password_hash="test-hash",
+            status="ACTIVE",
+        )
+        db.add(account)
+        db.commit()
+        db.refresh(account)
+        account_id = account.id
+    finally:
+        db.close()
+
+    api_client.app.dependency_overrides[get_current_account] = lambda: account
+    try:
+        resp = api_client.post(
+            "/fighters",
+            json={
+                "account_id": account_id,
+                "ring_name": "BadWeight",
+                "weight_class": "SUPER_HEAVY_MARS",
+                "stance": "ORTHODOX",
+            },
+        )
+        assert resp.status_code in (400, 422)
+    finally:
+        api_client.app.dependency_overrides.pop(get_current_account, None)
+
