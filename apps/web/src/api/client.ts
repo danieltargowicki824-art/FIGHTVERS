@@ -1,41 +1,40 @@
-﻿export interface ApiError {
-  status: number;
-  detail: string;
-}
+﻿import type {
+  AccountResponse,
+  ApiError,
+  Challenge,
+  CreateChallengePayload,
+  CreateFighterPayload,
+  Fighter,
+  FightResult,
+  LoginResponse,
+  RegisterAccountPayload,
+  Season,
+  SeasonStanding,
+  SimulateFightPayload,
+} from "./types";
 
-export interface RegisterAccountPayload {
-  player_id: number;
-  username: string;
-  email: string;
-  password: string;
-}
+export type { ApiError } from "./types";
 
-export interface CreateFighterPayload {
-  account_id: number;
-  ring_name: string;
-  weight_class: string;
-  stance?: string;
-}
-
-export interface CreateChallengePayload {
-  challenger_fighter_id: number;
-  defender_fighter_id: number;
-  season_id?: number;
-}
-
-export interface SimulateFightPayload {
-  fighter_a_id: number;
-  fighter_b_id: number;
-  season_id?: number;
+export interface FightverseClientOptions {
+  baseUrl?: string;
+  token?: string | null;
+  onUnauthorized?: () => void;
 }
 
 export class FightverseApiClient {
   private readonly baseUrl: string;
   private token: string | null;
+  private readonly onUnauthorized?: () => void;
 
-  constructor(baseUrl = "http://127.0.0.1:8000", token: string | null = null) {
-    this.baseUrl = baseUrl.replace(/\/$/, "");
-    this.token = token;
+  constructor(options: FightverseClientOptions | string = {}) {
+    if (typeof options === "string") {
+      this.baseUrl = options.replace(/\/$/, "");
+      this.token = null;
+      return;
+    }
+    this.baseUrl = (options.baseUrl ?? "http://127.0.0.1:8000").replace(/\/$/, "");
+    this.token = options.token ?? null;
+    this.onUnauthorized = options.onUnauthorized;
   }
 
   setToken(token: string | null): void {
@@ -54,6 +53,10 @@ export class FightverseApiClient {
     const data = text ? JSON.parse(text) : null;
 
     if (!res.ok) {
+      if (res.status === 401) {
+        this.token = null;
+        this.onUnauthorized?.();
+      }
       const detail =
         typeof data?.detail === "string"
           ? data.detail
@@ -74,28 +77,14 @@ export class FightverseApiClient {
   }
 
   registerAccount(payload: RegisterAccountPayload) {
-    return this.request<{
-      id: number;
-      player_id: number;
-      username: string;
-      email: string;
-      status: string;
-      created_at: string;
-    }>("/auth/accounts/register", {
+    return this.request<AccountResponse>("/auth/accounts/register", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   }
 
   login(identifier: string, password: string) {
-    return this.request<{
-      access_token: string;
-      token_type: string;
-      account_id: number;
-      player_id: number;
-      username: string;
-      status: string;
-    }>("/auth/login", {
+    return this.request<LoginResponse>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ identifier, password }),
     });
@@ -104,15 +93,15 @@ export class FightverseApiClient {
   listLeaderboard(weightClass?: string, limit = 20) {
     const params = new URLSearchParams({ limit: String(limit) });
     if (weightClass) params.set("weight_class", weightClass);
-    return this.request<Array<Record<string, unknown>>>(`/fighters/leaderboard?${params.toString()}`);
+    return this.request<Fighter[]>(`/fighters/leaderboard?${params.toString()}`);
   }
 
   listAccountFighters(accountId: number) {
-    return this.request<Array<Record<string, unknown>>>(`/fighters/account/${accountId}`);
+    return this.request<Fighter[]>(`/fighters/account/${accountId}`);
   }
 
   createFighter(payload: CreateFighterPayload) {
-    return this.request<Record<string, unknown>>("/fighters", {
+    return this.request<Fighter>("/fighters", {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -120,30 +109,30 @@ export class FightverseApiClient {
 
   listChallenges(fighterId?: number) {
     const q = fighterId !== undefined ? `?fighter_id=${fighterId}` : "";
-    return this.request<Array<Record<string, unknown>>>(`/challenges${q}`);
+    return this.request<Challenge[]>(`/challenges${q}`);
   }
 
   createChallenge(payload: CreateChallengePayload) {
-    return this.request<Record<string, unknown>>("/challenges", {
+    return this.request<Challenge>("/challenges", {
       method: "POST",
       body: JSON.stringify(payload),
     });
   }
 
   acceptChallenge(challengeId: number) {
-    return this.request<Record<string, unknown>>(`/challenges/${challengeId}/accept`, {
+    return this.request<Challenge>(`/challenges/${challengeId}/accept`, {
       method: "POST",
     });
   }
 
   declineChallenge(challengeId: number) {
-    return this.request<Record<string, unknown>>(`/challenges/${challengeId}/decline`, {
+    return this.request<Challenge>(`/challenges/${challengeId}/decline`, {
       method: "POST",
     });
   }
 
   simulateFight(payload: SimulateFightPayload) {
-    return this.request<Record<string, unknown>>("/fights/simulate", {
+    return this.request<FightResult>("/fights/simulate", {
       method: "POST",
       body: JSON.stringify(payload),
     });
@@ -151,7 +140,7 @@ export class FightverseApiClient {
 
   listSeasons(weightClass?: string) {
     const q = weightClass ? `?weight_class=${encodeURIComponent(weightClass)}` : "";
-    return this.request<Array<Record<string, unknown>>>(`/seasons${q}`);
+    return this.request<Season[]>(`/seasons${q}`);
   }
 
   enrollSeason(seasonId: number, fighterId: number) {
@@ -162,6 +151,6 @@ export class FightverseApiClient {
   }
 
   getSeasonStandings(seasonId: number) {
-    return this.request<Array<Record<string, unknown>>>(`/seasons/${seasonId}/standings`);
+    return this.request<SeasonStanding[]>(`/seasons/${seasonId}/standings`);
   }
 }
