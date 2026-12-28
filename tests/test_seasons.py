@@ -24,29 +24,65 @@ def test_seasons_create_list_and_validation():
 
     try:
         p1 = client.post("/auth/players").json()
-        acc = client.post(
+        p2 = client.post("/auth/players").json()
+
+        acc1 = client.post(
             "/auth/accounts/register",
             json={"player_id": p1["id"], "username": "season_admin", "email": "sa@example.com", "password": "SecretPass123!"},
         )
-        assert acc.status_code == 201, acc.text
-        login = client.post("/auth/login", json={"identifier": "sa@example.com", "password": "SecretPass123!"})
-        assert login.status_code == 200, login.text
-        headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+        assert acc1.status_code == 201, acc1.text
+        acc1_data = acc1.json()
 
-        bad = client.post("/seasons", headers=headers, json={"name": "Bad Season", "weight_class": "INVALID"})
+        acc2 = client.post(
+            "/auth/accounts/register",
+            json={"player_id": p2["id"], "username": "season_guest", "email": "sg@example.com", "password": "SecretPass123!"},
+        )
+        assert acc2.status_code == 201, acc2.text
+        acc2_data = acc2.json()
+
+        h1 = {"Authorization": f"Bearer {client.post('/auth/login', json={'identifier': 'sa@example.com', 'password': 'SecretPass123!'}).json()['access_token']}"}
+        h2 = {"Authorization": f"Bearer {client.post('/auth/login', json={'identifier': 'sg@example.com', 'password': 'SecretPass123!'}).json()['access_token']}"}
+
+        bad = client.post("/seasons", headers=h1, json={"name": "Bad Season", "weight_class": "INVALID"})
         assert bad.status_code == 400
 
-        created = client.post("/seasons", headers=headers, json={"name": "Season 1 MW", "weight_class": "mw"})
+        created = client.post("/seasons", headers=h1, json={"name": "Season 1 MW", "weight_class": "mw"})
         assert created.status_code == 201, created.text
+        season_id = created.json()["id"]
         assert created.json()["weight_class"] == "MW"
         assert created.json()["status"] == "ACTIVE"
 
-        dup = client.post("/seasons", headers=headers, json={"name": "Season 1 MW", "weight_class": "MW"})
+        dup = client.post("/seasons", headers=h1, json={"name": "Season 1 MW", "weight_class": "MW"})
         assert dup.status_code == 409
 
         listed = client.get("/seasons", params={"weight_class": "MW"})
         assert listed.status_code == 200
         assert len(listed.json()) == 1
+
+        f_mw = client.post("/fighters", headers=h1, json={"account_id": acc1_data["id"], "ring_name": "MW Champ", "weight_class": "MW"})
+        assert f_mw.status_code == 201, f_mw.text
+        f_mw_id = f_mw.json()["id"]
+
+        f_ww = client.post("/fighters", headers=h2, json={"account_id": acc2_data["id"], "ring_name": "WW Guy", "weight_class": "WW"})
+        assert f_ww.status_code == 201, f_ww.text
+        f_ww_id = f_ww.json()["id"]
+
+        wrong_class = client.post(f"/seasons/{season_id}/entries", headers=h2, json={"fighter_id": f_ww_id})
+        assert wrong_class.status_code == 400
+
+        forbidden_entry = client.post(f"/seasons/{season_id}/entries", headers=h2, json={"fighter_id": f_mw_id})
+        assert forbidden_entry.status_code == 403
+
+        ok_entry = client.post(f"/seasons/{season_id}/entries", headers=h1, json={"fighter_id": f_mw_id})
+        assert ok_entry.status_code == 201, ok_entry.text
+
+        dup_entry = client.post(f"/seasons/{season_id}/entries", headers=h1, json={"fighter_id": f_mw_id})
+        assert dup_entry.status_code == 409
+
+        standings = client.get(f"/seasons/{season_id}/standings")
+        assert standings.status_code == 200
+        assert len(standings.json()) == 1
+        assert standings.json()[0]["fighter_id"] == f_mw_id
     finally:
         login_rate_limiter.reset()
         app.dependency_overrides.clear()

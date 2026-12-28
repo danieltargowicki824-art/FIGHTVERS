@@ -12,3 +12,17 @@ class SeasonResponse(BaseModel):
     weight_class: str
     status: str
     created_at: datetime
+
+class SeasonEntryCreateRequest(BaseModel):
+    fighter_id: int = Field(gt=0)
+
+class SeasonEntryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: int
+    season_id: int
+    fighter_id: int
+    points: int
+    wins: int
+    draws: int
+    losses: int
+    joined_at: datetime

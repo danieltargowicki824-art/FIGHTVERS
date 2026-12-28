@@ -1,12 +1,27 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-from apps.api.modules.fighters.models import WEIGHT_CLASSES
-from apps.api.modules.seasons.models import Season
+from apps.api.modules.fighters.models import WEIGHT_CLASSES, Fighter
+from apps.api.modules.seasons.models import Season, SeasonEntry
 
 class InvalidWeightClassError(Exception):
     pass
 
 class DuplicateSeasonError(Exception):
+    pass
+
+class SeasonNotFoundError(Exception):
+    pass
+
+class FighterNotFoundError(Exception):
+    pass
+
+class EntryOwnershipError(Exception):
+    pass
+
+class InvalidEntryError(Exception):
+    pass
+
+class DuplicateEntryError(Exception):
     pass
 
 def create_season(db: Session, name: str, weight_class: str) -> Season:
@@ -27,4 +42,47 @@ def list_seasons(db: Session, weight_class: str | None = None) -> list[Season]:
     stmt = select(Season).order_by(Season.id.desc())
     if weight_class is not None:
         stmt = stmt.where(Season.weight_class == weight_class.strip().upper())
+    return list(db.scalars(stmt).all())
+
+def enroll_fighter(db: Session, actor_account_id: int, season_id: int, fighter_id: int) -> SeasonEntry:
+    season = db.get(Season, season_id)
+    if season is None:
+        raise SeasonNotFoundError("Season not found")
+    fighter = db.get(Fighter, fighter_id)
+    if fighter is None:
+        raise FighterNotFoundError("Fighter not found")
+    if fighter.account_id != actor_account_id:
+        raise EntryOwnershipError("Authenticated account does not own fighter")
+    if fighter.weight_class != season.weight_class:
+        raise InvalidEntryError("Fighter weight class does not match season")
+
+    existing = db.scalar(
+        select(SeasonEntry.id).where(
+            SeasonEntry.season_id == season_id,
+            SeasonEntry.fighter_id == fighter_id,
+        )
+    )
+    if existing is not None:
+        raise DuplicateEntryError("Fighter already enrolled in season")
+
+    entry = SeasonEntry(season_id=season_id, fighter_id=fighter_id)
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    return entry
+
+def list_standings(db: Session, season_id: int) -> list[SeasonEntry]:
+    season = db.get(Season, season_id)
+    if season is None:
+        raise SeasonNotFoundError("Season not found")
+    stmt = (
+        select(SeasonEntry)
+        .where(SeasonEntry.season_id == season_id)
+        .order_by(
+            SeasonEntry.points.desc(),
+            SeasonEntry.wins.desc(),
+            SeasonEntry.draws.desc(),
+            SeasonEntry.fighter_id.asc(),
+        )
+    )
     return list(db.scalars(stmt).all())
