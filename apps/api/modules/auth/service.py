@@ -11,6 +11,12 @@ class AccountLimitError(Exception):
 class DuplicateAccountError(Exception):
     pass
 
+class PlayerNotFoundError(Exception):
+    pass
+
+class InvalidCredentialsError(Exception):
+    pass
+
 def create_player(db: Session) -> Player:
     player = Player()
     db.add(player)
@@ -21,7 +27,7 @@ def create_player(db: Session) -> Player:
 def register_account(db: Session, player_id: int, username: str, email: str, password: str) -> Account:
     player = db.get(Player, player_id)
     if player is None:
-        raise ValueError("Player not found")
+        raise PlayerNotFoundError("Player not found")
 
     count = db.scalar(select(func.count(Account.id)).where(Account.player_id == player_id)) or 0
     if count >= MAX_ACCOUNTS_PER_PLAYER:
@@ -47,4 +53,19 @@ def register_account(db: Session, player_id: int, username: str, email: str, pas
     db.add(AuditLog(player_id=player_id, action="ACCOUNT_REGISTERED", detail=f"username={normalized_username}"))
     db.commit()
     db.refresh(account)
+    return account
+
+def authenticate_account(db: Session, identifier: str, password: str) -> Account:
+    normalized = identifier.strip().lower()
+    account = db.scalar(
+        select(Account).where((Account.email == normalized) | (Account.username == identifier.strip()))
+    )
+    if account is None or account.status != "ACTIVE" or not password_hasher.verify(password, account.password_hash):
+        player_id = account.player_id if account is not None else None
+        db.add(AuditLog(player_id=player_id, action="LOGIN_FAILED", detail="invalid_credentials"))
+        db.commit()
+        raise InvalidCredentialsError("Invalid credentials")
+
+    db.add(AuditLog(player_id=account.player_id, action="LOGIN_SUCCEEDED", detail=f"account_id={account.id}"))
+    db.commit()
     return account

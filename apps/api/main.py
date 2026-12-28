@@ -1,6 +1,12 @@
-﻿from fastapi import FastAPI
+from fastapi import FastAPI
+from apps.api.db import Base, engine
+from apps.api.modules.auth import models as _auth_models  # noqa: F401
+from apps.api.modules.auth.router import router as auth_router
 
-app = FastAPI(title="FIGHTVERSE API", version="0.1.0")
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="FIGHTVERSE API", version="0.2.0")
+app.include_router(auth_router)
 
 @app.get("/health")
 def health() -> dict[str, str]:
