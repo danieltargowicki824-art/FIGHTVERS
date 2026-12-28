@@ -146,7 +146,7 @@ export function App() {
       setStatusMsg(null);
       await client.createChallenge({
         challenger_fighter_id: Number(challengerId),
-        defender_fighter_id: Number(defenderId),
+        challenged_fighter_id: Number(defenderId),
       });
       setStatusMsg("Wysłano wyzwanie.");
       await loadChallenges();
@@ -286,7 +286,7 @@ export function App() {
             {challenges.map((ch) => (
               <li key={ch.id} style={{ border: "1px solid #d1d5db", padding: 12, borderRadius: 6 }}>
                 <div>
-                  <strong>#{ch.id}</strong> — {ch.challenger_fighter_id} vs {ch.defender_fighter_id} ({ch.status})
+                  <strong>#{ch.id}</strong> — {ch.challenger_fighter_id} vs {ch.challenged_fighter_id} ({ch.status})
                 </div>
                 {ch.status === "PENDING" && (
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
@@ -327,4 +327,5 @@ export function App() {
     </main>
   );
 }
+
 

@@ -50,7 +50,7 @@ export interface CreateFighterPayload {
 export interface Challenge {
   id: number;
   challenger_fighter_id: number;
-  defender_fighter_id: number;
+  challenged_fighter_id: number;
   season_id?: number | null;
   status: "PENDING" | "ACCEPTED" | "DECLINED" | "COMPLETED" | string;
   fight_id?: number | null;
@@ -58,7 +58,7 @@ export interface Challenge {
 
 export interface CreateChallengePayload {
   challenger_fighter_id: number;
-  defender_fighter_id: number;
+  challenged_fighter_id: number;
   season_id?: number;
 }
 
@@ -91,3 +91,4 @@ export interface SeasonStanding {
   losses?: number;
   [key: string]: unknown;
 }
+

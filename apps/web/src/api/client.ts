@@ -154,3 +154,4 @@ export class FightverseApiClient {
     return this.request<SeasonStanding[]>(`/seasons/${seasonId}/standings`);
   }
 }
+
