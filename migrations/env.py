@@ -7,6 +7,7 @@ from apps.api.modules.auth import models as _auth_models  # noqa: F401
 from apps.api.modules.fighters import models as _fighter_models  # noqa: F401
 from apps.api.modules.fights import models as _fight_models  # noqa: F401
 from apps.api.modules.challenges import models as _challenge_models  # noqa: F401
+from apps.api.modules.seasons import models as _season_models  # noqa: F401
 
 config = context.config
 if config.config_file_name is not None:

@@ -20,3 +20,7 @@ def health() -> dict[str, str]:
 from apps.api.modules.challenges import models as _challenge_models  # noqa: F401
 from apps.api.modules.challenges.router import router as challenges_router
 app.include_router(challenges_router)
+
+from apps.api.modules.seasons import models as _season_models  # noqa: F401
+from apps.api.modules.seasons.router import router as seasons_router
+app.include_router(seasons_router)
