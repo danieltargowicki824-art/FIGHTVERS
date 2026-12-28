@@ -3,6 +3,7 @@ from sqlalchemy import engine_from_config, pool
 from alembic import context
 
 from apps.api.db import Base, DATABASE_URL
+from apps.api.modules.physiology import models as physiology_models  # noqa: F401
 from apps.api.modules.auth import models as _auth_models  # noqa: F401
 from apps.api.modules.fighters import models as _fighter_models  # noqa: F401
 from apps.api.modules.fights import models as _fight_models  # noqa: F401
