@@ -78,13 +78,14 @@ def simulate_fight(db: Session, fighter_a_id: int, fighter_b_id: int, seed: int 
         summary_log=" ".join(lines),
     )
     db.add(fight)
+    db.flush()
 
     acc_a = db.get(Account, fighter_a.account_id)
     acc_b = db.get(Account, fighter_b.account_id)
     if acc_a is not None:
-        db.add(AuditLog(player_id=acc_a.player_id, action="FIGHT_SIMULATED", detail=f"fight_pending,winner_id={winner_id}"))
+        db.add(AuditLog(player_id=acc_a.player_id, action="FIGHT_SIMULATED", detail=f"fight_id={fight.id},winner_id={winner_id}"))
     if acc_b is not None and (acc_a is None or acc_b.player_id != acc_a.player_id):
-        db.add(AuditLog(player_id=acc_b.player_id, action="FIGHT_SIMULATED", detail=f"fight_pending,winner_id={winner_id}"))
+        db.add(AuditLog(player_id=acc_b.player_id, action="FIGHT_SIMULATED", detail=f"fight_id={fight.id},winner_id={winner_id}"))
 
     db.commit()
     db.refresh(fight)

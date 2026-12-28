@@ -21,20 +21,33 @@ def test_fighter_creation_and_constraints():
     client = TestClient(app)
 
     try:
-        no_acc = client.post("/fighters", json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
-        assert no_acc.status_code == 404
+        no_auth = client.post("/fighters", json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
+        assert no_auth.status_code == 401
 
         p = client.post("/auth/players").json()
-        acc = client.post(
+        acc1 = client.post(
             "/auth/accounts/register",
             json={"player_id": p["id"], "username": "mgr1", "email": "mgr1@example.com", "password": "SecretPass123!"},
         ).json()
+        acc2 = client.post(
+            "/auth/accounts/register",
+            json={"player_id": p["id"], "username": "mgr2", "email": "mgr2@example.com", "password": "SecretPass123!"},
+        ).json()
 
-        ok = client.post("/fighters", json={"account_id": acc["id"], "ring_name": "Iron Wolf", "weight_class": "MW"})
+        token1 = client.post("/auth/login", json={"identifier": "mgr1@example.com", "password": "SecretPass123!"}).json()["access_token"]
+        headers1 = {"Authorization": f"Bearer {token1}"}
+
+        no_acc = client.post("/fighters", headers=headers1, json={"account_id": 999, "ring_name": "Ghost", "weight_class": "MW"})
+        assert no_acc.status_code == 403
+
+        forbidden = client.post("/fighters", headers=headers1, json={"account_id": acc2["id"], "ring_name": "Other", "weight_class": "MW"})
+        assert forbidden.status_code == 403
+
+        ok = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "MW"})
         assert ok.status_code == 201
         assert ok.json()["wins"] == 0
 
-        dup = client.post("/fighters", json={"account_id": acc["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
+        dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
         assert dup.status_code == 409
     finally:
         app.dependency_overrides.clear()
