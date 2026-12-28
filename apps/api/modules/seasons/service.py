@@ -93,6 +93,7 @@ def record_season_fight_result(
     fighter_id: int,
     outcome: str,
     fight_id: int | None = None,
+    commit: bool = True,
 ) -> SeasonEntry | None:
     entry = db.scalar(
         select(SeasonEntry).where(
@@ -136,6 +137,9 @@ def record_season_fight_result(
             )
         )
 
-    db.commit()
-    db.refresh(entry)
+    if commit:
+        db.commit()
+        db.refresh(entry)
+    else:
+        db.flush()
     return entry
