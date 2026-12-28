@@ -1,4 +1,4 @@
-import hashlib
+﻿import hashlib
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.modules.auth.models import Account, AuditLog
@@ -7,14 +7,18 @@ from apps.api.modules.fights.models import Fight
 from apps.api.modules.seasons.models import Season, SeasonEntry
 from apps.api.modules.seasons.service import record_season_fight_result
 
+
 class FighterNotFoundError(Exception):
     pass
+
 
 class InvalidMatchupError(Exception):
     pass
 
+
 class FighterOwnershipError(Exception):
     pass
+
 
 def _stance_bonus(stance_a: str, stance_b: str) -> int:
     if stance_a == "ORTHODOX" and stance_b == "SOUTHPAW":
@@ -23,6 +27,7 @@ def _stance_bonus(stance_a: str, stance_b: str) -> int:
         return -2
     return 0
 
+
 def simulate_fight(
     db: Session,
     fighter_a_id: int,
@@ -30,6 +35,7 @@ def simulate_fight(
     seed: int = 42,
     rounds: int = 3,
     actor_account_id: int | None = None,
+    commit: bool = True,
 ) -> Fight:
     if fighter_a_id == fighter_b_id:
         raise InvalidMatchupError("Fighter cannot fight themselves")
@@ -93,39 +99,51 @@ def simulate_fight(
         seed=seed,
         summary_log=" ".join(lines),
     )
-    db.add(fight)
-    db.flush()
 
-    acc_a = db.get(Account, fighter_a.account_id)
-    acc_b = db.get(Account, fighter_b.account_id)
-    if acc_a is not None:
-        db.add(AuditLog(player_id=acc_a.player_id, action="FIGHT_SIMULATED", detail=f"fight_id={fight.id},winner_id={winner_id}"))
-    if acc_b is not None and (acc_a is None or acc_b.player_id != acc_a.player_id):
-        db.add(AuditLog(player_id=acc_b.player_id, action="FIGHT_SIMULATED", detail=f"fight_id={fight.id},winner_id={winner_id}"))
-    active_season = db.scalar(
-        select(Season)
-        .where(Season.weight_class == fighter_a.weight_class, Season.status == "ACTIVE")
-        .order_by(Season.id.desc())
-    )
-    if active_season is not None:
-        has_a = db.scalar(select(SeasonEntry.id).where(SeasonEntry.season_id == active_season.id, SeasonEntry.fighter_id == fighter_a.id))
-        has_b = db.scalar(select(SeasonEntry.id).where(SeasonEntry.season_id == active_season.id, SeasonEntry.fighter_id == fighter_b.id))
-        if has_a is not None and has_b is not None:
-            if winner_id == fighter_a.id:
-                outcome_a, outcome_b = "WIN", "LOSS"
-            elif winner_id == fighter_b.id:
-                outcome_a, outcome_b = "LOSS", "WIN"
-            else:
-                outcome_a, outcome_b = "DRAW", "DRAW"
-            record_season_fight_result(db, active_season.id, fighter_a.id, outcome_a, fight_id=fight.id, commit=False)
-            record_season_fight_result(db, active_season.id, fighter_b.id, outcome_b, fight_id=fight.id, commit=False)
+    try:
+        db.add(fight)
+        db.flush()
 
-    db.commit()
-    db.refresh(fight)
+        acc_a = db.get(Account, fighter_a.account_id)
+        acc_b = db.get(Account, fighter_b.account_id)
+        if acc_a is not None:
+            db.add(AuditLog(player_id=acc_a.player_id, action="FIGHT_SIMULATED", detail=f"fight_id={fight.id},winner_id={winner_id}"))
+        if acc_b is not None and (acc_a is None or acc_b.player_id != acc_a.player_id):
+            db.add(AuditLog(player_id=acc_b.player_id, action="FIGHT_SIMULATED", detail=f"fight_id={fight.id},winner_id={winner_id}"))
+
+        active_season = db.scalar(
+            select(Season)
+            .where(Season.weight_class == fighter_a.weight_class, Season.status == "ACTIVE")
+            .order_by(Season.id.desc())
+        )
+        if active_season is not None:
+            has_a = db.scalar(select(SeasonEntry.id).where(SeasonEntry.season_id == active_season.id, SeasonEntry.fighter_id == fighter_a.id))
+            has_b = db.scalar(select(SeasonEntry.id).where(SeasonEntry.season_id == active_season.id, SeasonEntry.fighter_id == fighter_b.id))
+            if has_a is not None and has_b is not None:
+                if winner_id == fighter_a.id:
+                    outcome_a, outcome_b = "WIN", "LOSS"
+                elif winner_id == fighter_b.id:
+                    outcome_a, outcome_b = "LOSS", "WIN"
+                else:
+                    outcome_a, outcome_b = "DRAW", "DRAW"
+                record_season_fight_result(db, active_season.id, fighter_a.id, outcome_a, fight_id=fight.id, commit=False)
+                record_season_fight_result(db, active_season.id, fighter_b.id, outcome_b, fight_id=fight.id, commit=False)
+
+        if commit:
+            db.commit()
+            db.refresh(fight)
+        else:
+            db.flush()
+    except Exception:
+        db.rollback()
+        raise
+
     return fight
+
 
 def get_fight(db: Session, fight_id: int) -> Fight | None:
     return db.get(Fight, fight_id)
+
 
 def list_fighter_fights(db: Session, fighter_id: int) -> list[Fight]:
     stmt = (

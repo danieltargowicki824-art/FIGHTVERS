@@ -1,4 +1,4 @@
-from sqlalchemy import select
+﻿from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.modules.challenges.models import Challenge
 from apps.api.modules.fighters.models import Fighter
@@ -86,14 +86,24 @@ def accept_and_simulate_challenge(db: Session, actor_account_id: int, challenge_
     if challenger is None:
         raise ChallengeNotFoundError("Challenger fighter not found")
 
-    fight = simulate_fight(
-        db,
-        fighter_a_id=challenger.id,
-        fighter_b_id=challenged.id,
-        seed=challenge.seed,
-        rounds=challenge.rounds,
-        actor_account_id=challenger.account_id,
-    )
+    try:
+        fight = simulate_fight(
+            db,
+            fighter_a_id=challenger.id,
+            fighter_b_id=challenged.id,
+            seed=challenge.seed,
+            rounds=challenge.rounds,
+            actor_account_id=challenger.account_id,
+            commit=False,
+        )
+        challenge.status = "COMPLETED"
+        challenge.fight_id = fight.id
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    db.refresh(challenge)
+    return challenge
     challenge.status = "COMPLETED"
     challenge.fight_id = fight.id
     db.commit()
