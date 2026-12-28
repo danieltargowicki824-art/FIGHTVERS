@@ -1,5 +1,7 @@
 ﻿from contextlib import asynccontextmanager
+import os
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from apps.api.db import Base, engine
 from apps.api.modules.auth import models as _auth_models  # noqa: F401
 from apps.api.modules.auth.router import router as auth_router
@@ -26,7 +28,21 @@ app.include_router(fights_router)
 app.include_router(challenges_router)
 app.include_router(seasons_router)
 
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv("CORS_ALLOW_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    if origin.strip()
+]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok", "service": "fightverse-api"}
+
