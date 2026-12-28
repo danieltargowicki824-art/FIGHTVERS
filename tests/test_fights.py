@@ -60,3 +60,46 @@ def test_deterministic_fight_and_constraints():
         assert len(hist_ok.json()) == 2
     finally:
         app.dependency_overrides.clear()
+
+def test_simulate_fight_settles_active_season_standings():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from apps.api.db import Base
+    from apps.api.modules.auth.models import Account, Player
+    from apps.api.modules.fighters.models import Fighter
+    from apps.api.modules.fights.service import simulate_fight
+    from apps.api.modules.seasons.service import create_season, enroll_fighter, list_standings
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    with Session() as db:
+        p1 = Player()
+        p2 = Player()
+        db.add_all([p1, p2])
+        db.flush()
+
+        a1 = Account(player_id=p1.id, username="f_one", email="f1@example.com", password_hash="x")
+        a2 = Account(player_id=p2.id, username="f_two", email="f2@example.com", password_hash="x")
+        db.add_all([a1, a2])
+        db.flush()
+
+        f1 = Fighter(account_id=a1.id, ring_name="Alpha", weight_class="MW", stance="ORTHODOX")
+        f2 = Fighter(account_id=a2.id, ring_name="Beta", weight_class="MW", stance="SOUTHPAW")
+        db.add_all([f1, f2])
+        db.flush()
+
+        season = create_season(db, name="Sim Season MW", weight_class="MW")
+        enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
+        enroll_fighter(db, actor_account_id=a2.id, season_id=season.id, fighter_id=f2.id)
+
+        fight = simulate_fight(db, f1.id, f2.id, seed=42, rounds=3)
+        standings = list_standings(db, season.id)
+
+        total_points = sum(e.points for e in standings)
+        if fight.winner_id is None:
+            assert total_points == 2
+        else:
+            assert total_points == 3
