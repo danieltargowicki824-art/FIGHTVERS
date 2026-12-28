@@ -1,3 +1,15 @@
+[project]
+name = "fightverse"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi",
+    "sqlalchemy",
+    "alembic",
+    "redis",
+    "httpx",
+]
+
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
