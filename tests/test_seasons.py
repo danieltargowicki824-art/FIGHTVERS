@@ -127,3 +127,38 @@ def test_season_standings_point_updates():
         assert [row.fighter_id for row in standings] == [f1.id, f2.id]
         assert standings[0].points == 3
         assert standings[1].points == 1
+def test_season_fight_settlement_is_idempotent():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from sqlalchemy.pool import StaticPool
+    from apps.api.db import Base
+    from apps.api.modules.auth.models import Account, Player
+    from apps.api.modules.fighters.models import Fighter
+    from apps.api.modules.seasons.service import create_season, enroll_fighter, record_season_fight_result
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+    with Session() as db:
+        p1 = Player()
+        db.add(p1)
+        db.flush()
+        a1 = Account(player_id=p1.id, username="idem_one", email="i1@example.com", password_hash="x")
+        db.add(a1)
+        db.flush()
+        f1 = Fighter(account_id=a1.id, ring_name="Idem Champ", weight_class="MW")
+        db.add(f1)
+        db.flush()
+
+        season = create_season(db, name="Idem Season MW", weight_class="MW")
+        enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
+
+        first = record_season_fight_result(db, season.id, f1.id, "WIN", fight_id=101)
+        second = record_season_fight_result(db, season.id, f1.id, "WIN", fight_id=101)
+
+        assert first is not None and second is not None
+        assert first.points == 3
+        assert first.wins == 1
+        assert second.points == 3
+        assert second.wins == 1

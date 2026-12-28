@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.modules.fighters.models import WEIGHT_CLASSES, Fighter
-from apps.api.modules.seasons.models import Season, SeasonEntry
+from apps.api.modules.seasons.models import Season, SeasonEntry, SeasonFightSettlement
 
 class InvalidWeightClassError(Exception):
     pass
@@ -86,11 +86,13 @@ def list_standings(db: Session, season_id: int) -> list[SeasonEntry]:
         )
     )
     return list(db.scalars(stmt).all())
+
 def record_season_fight_result(
     db: Session,
     season_id: int,
     fighter_id: int,
     outcome: str,
+    fight_id: int | None = None,
 ) -> SeasonEntry | None:
     entry = db.scalar(
         select(SeasonEntry).where(
@@ -100,17 +102,40 @@ def record_season_fight_result(
     )
     if entry is None:
         return None
+
     normalized = outcome.strip().upper()
+    if normalized not in {"WIN", "DRAW", "LOSS"}:
+        raise ValueError("Invalid fight outcome")
+
+    if fight_id is not None:
+        existing_settlement = db.scalar(
+            select(SeasonFightSettlement.id).where(
+                SeasonFightSettlement.season_id == season_id,
+                SeasonFightSettlement.fight_id == fight_id,
+            )
+        )
+        if existing_settlement is not None:
+            return entry
+
     if normalized == "WIN":
         entry.wins += 1
         entry.points += 3
     elif normalized == "DRAW":
         entry.draws += 1
         entry.points += 1
-    elif normalized == "LOSS":
-        entry.losses += 1
     else:
-        raise ValueError("Invalid fight outcome")
+        entry.losses += 1
+
+    if fight_id is not None:
+        db.add(
+            SeasonFightSettlement(
+                season_id=season_id,
+                fight_id=fight_id,
+                fighter_id=fighter_id,
+                outcome=normalized,
+            )
+        )
+
     db.commit()
     db.refresh(entry)
     return entry

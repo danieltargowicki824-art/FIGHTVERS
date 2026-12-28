@@ -32,3 +32,17 @@ class SeasonEntry(Base):
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
+class SeasonFightSettlement(Base):
+    __tablename__ = "season_fight_settlements"
+    __table_args__ = (UniqueConstraint("season_id", "fight_id", name="uq_season_fight_settlement"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    season_id: Mapped[int] = mapped_column(ForeignKey("seasons.id"), nullable=False, index=True)
+    fight_id: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    fighter_id: Mapped[int] = mapped_column(ForeignKey("fighters.id"), nullable=False, index=True)
+    outcome: Mapped[str] = mapped_column(String(16), nullable=False)
+    settled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        default=lambda: datetime.now(timezone.utc),
+    )
