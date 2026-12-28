@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from apps.api.db import get_db
 from apps.api.modules.auth.models import Account
@@ -10,6 +10,7 @@ from apps.api.modules.fighters.service import (
     InvalidWeightClassError,
     create_fighter,
     get_fighter,
+    get_leaderboard,
     list_account_fighters,
 )
 
@@ -29,6 +30,17 @@ def create_fighter_endpoint(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except (DuplicateFighterNameError, InvalidWeightClassError) as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+
+@router.get("/leaderboard", response_model=list[FighterResponse])
+def get_leaderboard_endpoint(
+    weight_class: str | None = Query(default=None),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> list[FighterResponse]:
+    try:
+        return get_leaderboard(db, weight_class=weight_class, limit=limit)
+    except InvalidWeightClassError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
 @router.get("/{fighter_id}", response_model=FighterResponse)
 def get_fighter_endpoint(fighter_id: int, db: Session = Depends(get_db)) -> FighterResponse:

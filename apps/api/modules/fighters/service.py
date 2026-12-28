@@ -44,3 +44,18 @@ def get_fighter(db: Session, fighter_id: int) -> Fighter | None:
 def list_account_fighters(db: Session, account_id: int) -> list[Fighter]:
     stmt = select(Fighter).where(Fighter.account_id == account_id).order_by(Fighter.id.asc())
     return list(db.scalars(stmt).all())
+
+def get_leaderboard(db: Session, weight_class: str | None = None, limit: int = 20) -> list[Fighter]:
+    stmt = select(Fighter)
+    if weight_class is not None:
+        normalized = weight_class.strip().upper()
+        if normalized not in WEIGHT_CLASSES:
+            raise InvalidWeightClassError("Invalid weight class")
+        stmt = stmt.where(Fighter.weight_class == normalized)
+    stmt = stmt.order_by(
+        Fighter.wins.desc(),
+        Fighter.draws.desc(),
+        Fighter.losses.asc(),
+        Fighter.id.asc(),
+    ).limit(limit)
+    return list(db.scalars(stmt).all())

@@ -5,7 +5,7 @@ from sqlalchemy.pool import StaticPool
 from apps.api.db import Base, get_db
 from apps.api.main import app
 
-def test_fighter_creation_and_constraints():
+def test_fighter_creation_constraints_and_leaderboard():
     engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
     Session = sessionmaker(autocommit=False, autoflush=False, bind=engine)
@@ -58,6 +58,13 @@ def test_fighter_creation_and_constraints():
         roster = client.get(f"/fighters/account/{acc1['id']}")
         assert roster.status_code == 200
         assert len(roster.json()) == 1
+
+        lb = client.get("/fighters/leaderboard", params={"weight_class": "MW", "limit": 10})
+        assert lb.status_code == 200
+        assert len(lb.json()) == 1
+
+        bad_lb = client.get("/fighters/leaderboard", params={"weight_class": "INVALID"})
+        assert bad_lb.status_code == 400
 
         dup = client.post("/fighters", headers=headers1, json={"account_id": acc1["id"], "ring_name": "Iron Wolf", "weight_class": "LW"})
         assert dup.status_code == 409
