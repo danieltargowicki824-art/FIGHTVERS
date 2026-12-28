@@ -27,7 +27,7 @@ services:
     build: .
     environment:
       FIGHTVERSE_ENV: production
-      FIGHTVERSE_AUTH_SECRET: 
+      FIGHTVERSE_AUTH_SECRET: ${FIGHTVERSE_AUTH_SECRET:?set FIGHTVERSE_AUTH_SECRET}
       DATABASE_URL: postgresql+psycopg://fightverse:change-me-db-password@db:5432/fightverse
       REDIS_URL: redis://redis:6379/0
     ports:
