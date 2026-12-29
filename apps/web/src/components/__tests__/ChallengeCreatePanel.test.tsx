@@ -27,15 +27,12 @@ describe("ChallengeCreatePanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Utwórz wyzwanie" }));
 
     await waitFor(() => {
-      expect(spy).toHaveBeenCalledWith(
-        {
-          challenger_fighter_id: 1,
-          challenged_fighter_id: 2,
-          rounds: 3,
-          seed: 42,
-        },
-        undefined
-      );
+      expect(spy).toHaveBeenCalledWith({
+        challenger_fighter_id: 1,
+        challenged_fighter_id: 2,
+        rounds: 3,
+        seed: 42,
+      });
       expect(onCreated).toHaveBeenCalledTimes(1);
     });
   });
