@@ -1,5 +1,4 @@
-﻿import React from "react";
-import { render, screen } from "@testing-library/react";
+﻿import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FightReportView } from "../FightReportView";
 
@@ -26,8 +25,9 @@ describe("FightReportView", () => {
     );
 
     expect(screen.getByText(/Silnik: v2/i)).toBeTruthy();
-    expect(screen.getByText(/fighter-a/i)).toBeTruthy();
+    expect(screen.getAllByText(/fighter-a/i)).toHaveLength(2);
     expect(screen.getByText(/bruised_rib/i)).toBeTruthy();
+    expect(screen.getByText(/Clean body kick/i)).toBeTruthy();
   });
 
   it("falls back cleanly for legacy v1 without physiology_deltas", () => {
