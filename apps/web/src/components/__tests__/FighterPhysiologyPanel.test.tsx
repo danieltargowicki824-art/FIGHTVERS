@@ -12,25 +12,42 @@ describe("FighterPhysiologyPanel", () => {
   it("loads physiology state and triggers tick", async () => {
     vi.spyOn(physiologyApi, "fetchPhysiology").mockResolvedValue({
       fighter_id: 1,
-      stamina: 85,
+      stamina_current: 85,
+      stamina_max: 100,
+      bonus_stamina_capacity: 0,
       fatigue: 15,
-      status: "READY",
+      conditioning: 80,
+      level: 2,
+      exp: 140,
+      technical_skill: 50,
+      strength_skill: 55,
+      speed_skill: 52,
+      endurance_skill: 54,
+      mental_skill: 48,
     });
     const tickSpy = vi.spyOn(physiologyApi, "tickPhysiology").mockResolvedValue({
       fighter_id: 1,
-      stamina: 90,
+      stamina_current: 90,
+      stamina_max: 100,
+      bonus_stamina_capacity: 0,
       fatigue: 10,
-      status: "READY",
+      conditioning: 82,
+      level: 2,
+      exp: 140,
+      technical_skill: 50,
+      strength_skill: 55,
+      speed_skill: 52,
+      endurance_skill: 54,
+      mental_skill: 48,
     });
 
     render(<FighterPhysiologyPanel fighterId={1} />);
 
-    expect(await screen.findByText("85")).toBeTruthy();
+    expect(await screen.findByText("85 / 100")).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Tick czasu" }));
 
     await waitFor(() => expect(tickSpy).toHaveBeenCalledWith(1));
-    expect(await screen.findByText("90")).toBeTruthy();
+    expect(await screen.findByText("90 / 100")).toBeTruthy();
   });
 });
-

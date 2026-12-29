@@ -52,8 +52,8 @@ export function FighterPhysiologyPanel({ fighterId = 1 }: Props) {
     setError(null);
     setNotice(null);
     try {
-      await startTraining(selectedId, "cardio");
-      setNotice("Rozpoczęto trening (cardio).");
+      const session = await startTraining(selectedId, "cardio");
+      setNotice(`Rozpoczęto trening #${session.id} (${session.training_type}).`);
       await load(selectedId);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Nieznany błąd";
@@ -92,31 +92,19 @@ export function FighterPhysiologyPanel({ fighterId = 1 }: Props) {
       {state && (
         <dl>
           <dt>ID zawodnika</dt>
-          <dd>{state.fighter_id ?? selectedId}</dd>
-          {state.status && (
-            <>
-              <dt>Status</dt>
-              <dd>{state.status}</dd>
-            </>
-          )}
-          {typeof state.stamina === "number" && (
-            <>
-              <dt>Stamina</dt>
-              <dd>{state.stamina}</dd>
-            </>
-          )}
-          {typeof state.fatigue === "number" && (
-            <>
-              <dt>Zmęczenie</dt>
-              <dd>{state.fatigue}</dd>
-            </>
-          )}
-          {typeof state.condition === "number" && (
-            <>
-              <dt>Kondycja</dt>
-              <dd>{state.condition}</dd>
-            </>
-          )}
+          <dd>{state.fighter_id}</dd>
+          <dt>Poziom / EXP</dt>
+          <dd>
+            Lv.{state.level} ({state.exp} EXP)
+          </dd>
+          <dt>Stamina</dt>
+          <dd>
+            {state.stamina_current} / {state.stamina_max}
+          </dd>
+          <dt>Zmęczenie</dt>
+          <dd>{state.fatigue}</dd>
+          <dt>Kondycja</dt>
+          <dd>{state.conditioning}</dd>
         </dl>
       )}
     </section>

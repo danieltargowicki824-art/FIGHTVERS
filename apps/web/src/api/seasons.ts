@@ -1,16 +1,20 @@
 ﻿export interface Season {
   id: number;
-  name?: string;
-  status?: string;
+  name: string;
+  weight_class: string;
+  status: string;
+  created_at: string;
 }
 
-export interface SeasonStandingRow {
+export interface SeasonEntry {
+  id: number;
+  season_id: number;
   fighter_id: number;
-  fighter_name?: string;
-  points?: number;
-  wins?: number;
-  losses?: number;
-  rank?: number;
+  points: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  joined_at: string;
 }
 
 const API_BASE = "/api";
@@ -22,8 +26,9 @@ async function readJson<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-export async function fetchSeasons(): Promise<Season[]> {
-  const res = await fetch(`${API_BASE}/seasons`);
+export async function fetchSeasons(weightClass?: string): Promise<Season[]> {
+  const qs = weightClass ? `?weight_class=${encodeURIComponent(weightClass)}` : "";
+  const res = await fetch(`${API_BASE}/seasons${qs}`);
   const data = await readJson<Season[] | { items?: Season[]; seasons?: Season[] }>(res);
   if (Array.isArray(data)) return data;
   if (Array.isArray(data.items)) return data.items;
@@ -31,11 +36,11 @@ export async function fetchSeasons(): Promise<Season[]> {
   return [];
 }
 
-export async function fetchSeasonStandings(seasonId: number): Promise<SeasonStandingRow[]> {
+export async function fetchSeasonStandings(seasonId: number): Promise<SeasonEntry[]> {
   const res = await fetch(`${API_BASE}/seasons/${seasonId}/standings`);
-  const data = await readJson<
-    SeasonStandingRow[] | { items?: SeasonStandingRow[]; standings?: SeasonStandingRow[] }
-  >(res);
+  const data = await readJson<SeasonEntry[] | { items?: SeasonEntry[]; standings?: SeasonEntry[] }>(
+    res,
+  );
   if (Array.isArray(data)) return data;
   if (Array.isArray(data.items)) return data.items;
   if (Array.isArray(data.standings)) return data.standings;

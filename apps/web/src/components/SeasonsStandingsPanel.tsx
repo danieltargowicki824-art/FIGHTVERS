@@ -3,13 +3,13 @@ import {
   fetchSeasonStandings,
   fetchSeasons,
   type Season,
-  type SeasonStandingRow,
+  type SeasonEntry,
 } from "../api/seasons";
 
 export function SeasonsStandingsPanel() {
   const [seasons, setSeasons] = useState<Season[]>([]);
-  const [selectedSeasonId, setSelectedSeasonId] = useState<number>(1);
-  const [standings, setStandings] = useState<SeasonStandingRow[]>([]);
+  const [selectedSeasonId, setSelectedSeasonId] = useState<number | null>(null);
+  const [standings, setStandings] = useState<SeasonEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,6 +29,9 @@ export function SeasonsStandingsPanel() {
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError(null);
+
     fetchSeasons()
       .then((list) => {
         if (!active) return;
@@ -38,12 +41,16 @@ export function SeasonsStandingsPanel() {
           setSelectedSeasonId(firstId);
           void loadStandings(firstId);
         } else {
-          void loadStandings(1);
+          setSelectedSeasonId(null);
+          setStandings([]);
+          setLoading(false);
         }
       })
-      .catch(() => {
+      .catch((err) => {
         if (!active) return;
-        void loadStandings(1);
+        const msg = err instanceof Error ? err.message : "Nieznany błąd";
+        setError(`Błąd ładowania sezonów (${msg})`);
+        setLoading(false);
       });
 
     return () => {
@@ -63,24 +70,25 @@ export function SeasonsStandingsPanel() {
         <label>
           Sezon
           <select
-            value={selectedSeasonId}
-            onChange={(e) => handleSeasonChange(Number(e.target.value) || 1)}
+            value={selectedSeasonId ?? ""}
+            disabled={seasons.length === 0}
+            onChange={(e) => handleSeasonChange(Number(e.target.value))}
           >
-            {seasons.length > 0 ? (
+            {seasons.length === 0 ? (
+              <option value="">Brak sezonów</option>
+            ) : (
               seasons.map((season) => (
                 <option key={season.id} value={season.id}>
-                  {season.name ?? `Sezon #${season.id}`}
+                  {season.name} ({season.weight_class})
                 </option>
               ))
-            ) : (
-              <option value={selectedSeasonId}>Sezon #{selectedSeasonId}</option>
             )}
           </select>
         </label>
         <button
           type="button"
-          onClick={() => void loadStandings(selectedSeasonId)}
-          disabled={loading}
+          onClick={() => selectedSeasonId !== null && void loadStandings(selectedSeasonId)}
+          disabled={loading || selectedSeasonId === null}
         >
           Odśwież
         </button>
@@ -89,7 +97,11 @@ export function SeasonsStandingsPanel() {
       {loading && <p role="status">Ładowanie tabeli ligowej...</p>}
       {error && <p role="alert">{error}</p>}
 
-      {!loading && !error && (
+      {!loading && !error && seasons.length === 0 && (
+        <p role="status">Brak aktywnych sezonów w bazie.</p>
+      )}
+
+      {!loading && !error && seasons.length > 0 && (
         <table>
           <thead>
             <tr>
@@ -97,22 +109,24 @@ export function SeasonsStandingsPanel() {
               <th>Zawodnik</th>
               <th>Pkt</th>
               <th>W</th>
+              <th>R</th>
               <th>P</th>
             </tr>
           </thead>
           <tbody>
             {standings.length === 0 ? (
               <tr>
-                <td colSpan={5}>Brak wpisów w tabeli ligowej.</td>
+                <td colSpan={6}>Brak wpisów w tabeli ligowej.</td>
               </tr>
             ) : (
               standings.map((row, idx) => (
-                <tr key={`${row.fighter_id}-${idx}`}>
-                  <td>{row.rank ?? idx + 1}</td>
-                  <td>{row.fighter_name ?? `Zawodnik #${row.fighter_id}`}</td>
-                  <td>{row.points ?? 0}</td>
-                  <td>{row.wins ?? 0}</td>
-                  <td>{row.losses ?? 0}</td>
+                <tr key={row.id}>
+                  <td>{idx + 1}</td>
+                  <td>Zawodnik #{row.fighter_id}</td>
+                  <td>{row.points}</td>
+                  <td>{row.wins}</td>
+                  <td>{row.draws}</td>
+                  <td>{row.losses}</td>
                 </tr>
               ))
             )}

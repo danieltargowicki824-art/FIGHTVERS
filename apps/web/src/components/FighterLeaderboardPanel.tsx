@@ -1,8 +1,8 @@
 ﻿import { useEffect, useState } from "react";
-import { fetchLeaderboard, type LeaderboardEntry } from "../api/leaderboard";
+import { fetchLeaderboard, type FighterLeaderboardEntry } from "../api/leaderboard";
 
 export function FighterLeaderboardPanel() {
-  const [entries, setEntries] = useState<LeaderboardEntry[]>([]);
+  const [entries, setEntries] = useState<FighterLeaderboardEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,24 +40,26 @@ export function FighterLeaderboardPanel() {
             <tr>
               <th>#</th>
               <th>Zawodnik</th>
-              <th>Rating</th>
+              <th>Kategoria</th>
               <th>W</th>
+              <th>R</th>
               <th>P</th>
             </tr>
           </thead>
           <tbody>
             {entries.length === 0 ? (
               <tr>
-                <td colSpan={5}>Brak wpisów w rankingu.</td>
+                <td colSpan={6}>Brak wpisów w rankingu.</td>
               </tr>
             ) : (
               entries.map((row, idx) => (
-                <tr key={`${row.fighter_id}-${idx}`}>
-                  <td>{row.rank ?? idx + 1}</td>
-                  <td>{row.fighter_name ?? `Zawodnik #${row.fighter_id}`}</td>
-                  <td>{row.rating ?? row.elo ?? 1000}</td>
-                  <td>{row.wins ?? 0}</td>
-                  <td>{row.losses ?? 0}</td>
+                <tr key={row.id}>
+                  <td>{idx + 1}</td>
+                  <td>{row.ring_name}</td>
+                  <td>{row.weight_class}</td>
+                  <td>{row.wins}</td>
+                  <td>{row.draws}</td>
+                  <td>{row.losses}</td>
                 </tr>
               ))
             )}

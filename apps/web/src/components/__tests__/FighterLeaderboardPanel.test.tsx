@@ -11,12 +11,22 @@ describe("FighterLeaderboardPanel", () => {
 
   it("renders leaderboard rows", async () => {
     vi.spyOn(leaderboardApi, "fetchLeaderboard").mockResolvedValue([
-      { fighter_id: 3, fighter_name: "Nowak", rating: 1420, wins: 7, losses: 2, rank: 1 },
+      {
+        id: 3,
+        account_id: 1,
+        ring_name: "Nowak",
+        gender: "MALE",
+        weight_class: "M_LW",
+        stance: "ORTHODOX",
+        wins: 7,
+        losses: 2,
+        draws: 0,
+      },
     ]);
 
     render(<FighterLeaderboardPanel />);
 
     expect(await screen.findByText("Nowak")).toBeTruthy();
-    expect(screen.getByText("1420")).toBeTruthy();
+    expect(screen.getByText("M_LW")).toBeTruthy();
   });
 });
