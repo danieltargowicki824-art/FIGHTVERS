@@ -63,3 +63,49 @@ def test_settlement_rejects_self_fight(db_session_factory) -> None:
             settle_fight(db, fighter_a_id=fa.id, fighter_b_id=fa.id, seed=1, rounds=3, commit=True)
     finally:
         db.close()
+
+def test_settlement_records_both_fighters_in_active_season_standings(db_session_factory):
+    from apps.api.modules.auth.models import Account, Player
+    from apps.api.modules.fighters.models import Fighter
+    from apps.api.modules.fights.service import simulate_fight
+    from apps.api.modules.seasons.service import create_season, enroll_fighter, list_standings
+
+    with db_session_factory() as db:
+        p1, p2 = Player(), Player()
+        db.add_all([p1, p2])
+        db.flush()
+
+        a1 = Account(player_id=p1.id, username="s_one", email="s1@example.com", password_hash="x")
+        a2 = Account(player_id=p2.id, username="s_two", email="s2@example.com", password_hash="x")
+        db.add_all([a1, a2])
+        db.flush()
+
+        f1 = Fighter(account_id=a1.id, ring_name="One", gender="MALE", weight_class="M_MW", stance="ORTHODOX")
+        f2 = Fighter(account_id=a2.id, ring_name="Two", gender="MALE", weight_class="M_MW", stance="SOUTHPAW")
+        db.add_all([f1, f2])
+        db.flush()
+
+        season = create_season(db, name="Season Regress M_MW", weight_class="M_MW")
+        enroll_fighter(db, actor_account_id=a1.id, season_id=season.id, fighter_id=f1.id)
+        enroll_fighter(db, actor_account_id=a2.id, season_id=season.id, fighter_id=f2.id)
+
+        fight = simulate_fight(db, f1.id, f2.id, seed=77, rounds=3)
+        standings = {e.fighter_id: e for e in list_standings(db, season.id)}
+
+        if fight.winner_id is None:
+            assert standings[f1.id].draws == 1 and standings[f2.id].draws == 1
+            assert standings[f1.id].points == 1 and standings[f2.id].points == 1
+        else:
+            loser_id = f2.id if fight.winner_id == f1.id else f1.id
+            assert standings[fight.winner_id].wins == 1
+            assert standings[fight.winner_id].points == 3
+            assert standings[loser_id].losses == 1
+            assert standings[loser_id].points == 0
+
+        # Ponowne rozliczenie tego samego challenge_id nie mo?e podwoi? punkt?w
+        fight_repeat = simulate_fight(db, f1.id, f2.id, seed=77, rounds=3)
+        assert fight_repeat.id != fight.id
+        assert fight_repeat.winner_id == fight.winner_id
+        standings_after = {e.fighter_id: e for e in list_standings(db, season.id)}
+        assert standings_after[f1.id].points == standings[f1.id].points
+        assert standings_after[f2.id].points == standings[f2.id].points
