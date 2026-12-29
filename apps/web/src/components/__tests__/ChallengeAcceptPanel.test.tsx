@@ -30,7 +30,7 @@ describe("ChallengeAcceptPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Akceptuj i symuluj/i }));
 
     await waitFor(() => {
-      expect(spy).toHaveBeenCalledWith("ch-42", { engineVersion: "v2" });
+      expect(spy).toHaveBeenCalledWith("ch-42", { engine_version: "v2" });
       expect(onAccepted).toHaveBeenCalledTimes(1);
     });
 
@@ -79,3 +79,4 @@ describe("ChallengeAcceptPanel", () => {
     expect(alert.textContent).toContain("503 Engine unavailable");
   });
 });
+
