@@ -269,13 +269,26 @@ def settle_fight(
         delta = sim.physiology_deltas.get(fighter.id)
         if delta is None:
             continue
-        phys.stamina_current = max(0.0, min(float(phys.stamina_max), float(delta.stamina_current)))
-        phys.fatigue = max(0.0, min(100.0, float(phys.fatigue) + float(delta.fatigue_delta)))
-        phys.conditioning = max(0.0, min(100.0, float(phys.conditioning) + float(delta.conditioning_delta)))
-        if hasattr(phys, "exp"):
-            phys.exp = int(getattr(phys, "exp", 0) or 0) + int(delta.exp_gain)
+        if isinstance(delta, dict):
+            stamina_val = float(delta.get("stamina_current", phys.stamina_current))
+            fatigue_delta = float(delta.get("fatigue_delta", 0.0))
+            conditioning_delta = float(delta.get("conditioning_delta", 0.0))
+            exp_gain = int(delta.get("exp_gain", 0) or 0)
+            new_injuries = list(delta.get("new_injuries") or [])
+        else:
+            stamina_val = float(delta.stamina_current)
+            fatigue_delta = float(delta.fatigue_delta)
+            conditioning_delta = float(delta.conditioning_delta)
+            exp_gain = int(delta.exp_gain)
+            new_injuries = list(delta.new_injuries)
 
-        for inj in delta.new_injuries:
+        phys.stamina_current = max(0.0, min(float(phys.stamina_max), stamina_val))
+        phys.fatigue = max(0.0, min(100.0, float(phys.fatigue) + fatigue_delta))
+        phys.conditioning = max(0.0, min(100.0, float(phys.conditioning) + conditioning_delta))
+        if hasattr(phys, "exp"):
+            phys.exp = int(getattr(phys, "exp", 0) or 0) + exp_gain
+
+        for inj in new_injuries:
             body_part = _region_to_body_part(str(inj.get("body_part", "TORSO")))
             severity = int(inj.get("severity", 1))
             db.add(_new_injury(fighter.id, body_part, severity))
