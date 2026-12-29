@@ -211,16 +211,41 @@ def settle_fight(
         else:
             v2_winner_id = None
 
+        raw_stats = v2_res.get("stats") or v2_res.get("fighter_stats") or {}
+        mapped_stats: dict = {}
+        if isinstance(raw_stats, dict):
+            for k, v in raw_stats.items():
+                key = int(k) if str(k).isdigit() else k
+                mapped_stats[key] = v if isinstance(v, dict) else {"value": v}
+
+        raw_rounds = v2_res.get("round_scores") or v2_res.get("rounds") or []
+        mapped_rounds = list(raw_rounds) if isinstance(raw_rounds, list) else []
+
+        raw_events = v2_res.get("events") or []
+        mapped_events = [
+            e if isinstance(e, dict) else {"event": str(e)}
+            for e in (raw_events if isinstance(raw_events, list) else [])
+        ][:120]
+
+        raw_phys = v2_res.get("physiology_deltas") or {}
+        mapped_phys: dict = {}
+        if isinstance(raw_phys, dict):
+            for k, v in raw_phys.items():
+                if str(k) == str(fighter_a.id):
+                    mapped_phys[fighter_a.id] = v
+                elif str(k) == str(fighter_b.id):
+                    mapped_phys[fighter_b.id] = v
+
         class _V2SimAdapter:
             engine_version = "v2"
             winner_fighter_id = v2_winner_id
             method = v2_res.get("method", "DECISION_UNANIMOUS")
             end_round = v2_res.get("round_ended", rounds)
             end_second = v2_res.get("second_ended", 0)
-            round_scores = []
-            stats = {}
-            events = list(v2_res.get('events') or [])[:120]
-            physiology_deltas = {}
+            round_scores = mapped_rounds
+            stats = mapped_stats
+            events = mapped_events
+            physiology_deltas = mapped_phys
 
         sim = _V2SimAdapter()
     else:
