@@ -24,6 +24,6 @@ describe("App", () => {
     fireEvent.click(openBtn);
 
     expect(screen.getByRole("status").textContent).toContain("Wybrane wyzwanie: ch-77");
-    expect(screen.getByText(/Akceptacja wyzwania/i)).toBeTruthy();
+    expect(screen.getAllByText(/Akceptacja wyzwania/i).length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -82,7 +82,6 @@ export function App() {
           />
           <ChallengeBattleScreen
             challengeId={selectedChallengeId}
-            requestedEngine={requestedEngine}
             initialResponse={latestResponse ?? undefined}
           />
         </section>
