@@ -32,6 +32,7 @@ export function App() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [standings, setStandings] = useState<SeasonStanding[]>([]);
   const [selectedSeasonId, setSelectedSeasonId] = useState<number | null>(null);
+  const [enrollFighterId, setEnrollFighterId] = useState<string>("");
 
   const [ringName, setRingName] = useState("");
   const [weightClass, setWeightClass] = useState("MW");
@@ -183,6 +184,29 @@ export function App() {
     }
   }
 
+  async function handleEnrollSeason(e: React.FormEvent) {
+    e.preventDefault();
+    if (selectedSeasonId === null) {
+      setError("Najpierw wybierz sezon.");
+      return;
+    }
+    const fighterId = Number(enrollFighterId || myFighters[0]?.id || 0);
+    if (!fighterId) {
+      setError("Wybierz zawodnika, aby zapisa? go do sezonu.");
+      return;
+    }
+    try {
+      setError(null);
+      setStatusMsg(null);
+      await client.enrollSeason(selectedSeasonId, fighterId);
+      setStatusMsg(`Zapisano zawodnika #${fighterId} do sezonu #${selectedSeasonId}.`);
+      const st = await client.getSeasonStandings(selectedSeasonId);
+      setStandings(st);
+    } catch (err) {
+      setError(formatApiError(err, "Nie uda?o si? zapisa? zawodnika do sezonu."));
+    }
+  }
+
   async function handleSelectSeason(seasonId: number) {
     setSelectedSeasonId(seasonId);
     try {
@@ -330,6 +354,28 @@ export function App() {
               </button>
             ))}
           </div>
+
+          <h3>Zapisz zawodnika do sezonu</h3>
+          <form onSubmit={handleEnrollSeason} style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+            <select
+              value={enrollFighterId || (myFighters[0] ? String(myFighters[0].id) : "")}
+              onChange={(e) => setEnrollFighterId(e.target.value)}
+              disabled={selectedSeasonId === null || myFighters.length === 0}
+            >
+              {myFighters.length === 0 ? (
+                <option value="">Brak zawodnik?w (zaloguj si? i utw?rz zawodnika)</option>
+              ) : (
+                myFighters.map((f) => (
+                  <option key={f.id} value={String(f.id)}>
+                    #{f.id} {f.ring_name} ({f.weight_class})
+                  </option>
+                ))
+              )}
+            </select>
+            <button type="submit" disabled={selectedSeasonId === null || myFighters.length === 0}>
+              Zapisz do sezonu
+            </button>
+          </form>
 
           <h3>Standings</h3>
           <pre>{JSON.stringify(standings, null, 2)}</pre>
