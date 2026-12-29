@@ -1,4 +1,5 @@
-﻿import type { ChallengeHistoryItem } from "../components/ChallengeHistoryList";
+﻿import { authHeaders } from "./auth";
+import type { ChallengeHistoryItem } from "../components/ChallengeHistoryList";
 
 export type EngineVersion = "auto" | "v1" | "v2";
 
@@ -65,7 +66,7 @@ export async function acceptChallenge(
 ): Promise<AcceptChallengeResponse> {
   const res = await fetch(`/api/challenges/${encodeURIComponent(challengeId)}/accept`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
       engine_version: options?.engine_version === "auto" || !options?.engine_version
         ? null
@@ -124,7 +125,7 @@ export async function createChallenge(
 ): Promise<ChallengeItemResponse> {
   const res = await fetch("/api/challenges", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
       challenger_fighter_id: payload.challenger_fighter_id,
       challenged_fighter_id: payload.challenged_fighter_id,
@@ -140,3 +141,4 @@ export async function createChallenge(
 
   return (await res.json()) as ChallengeItemResponse;
 }
+
