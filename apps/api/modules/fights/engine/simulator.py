@@ -78,6 +78,11 @@ def _choose_action(
     return rng.choices(candidates, weights=weights, k=1)[0]
 
 
+
+def _soft_edge(a: float, b: float, scale: float = 25.0, cap: float = 0.25) -> float:
+    diff = (a - b) / max(1.0, scale)
+    return max(-cap, min(cap, diff))
+
 def simulate_fight(
     fighter_a: FighterSnapshot,
     fighter_b: FighterSnapshot,
@@ -127,6 +132,12 @@ def simulate_fight(
                 break
 
             if state == FightState.GROUND:
+                tick = getattr(config, "submission_ground_control_tick", 0.85)
+                edge_g = _soft_edge(fa.snap.strength_skill, fb.snap.strength_skill, scale=25.0, cap=0.25)
+                if fa.snap.fighter_id < fb.snap.fighter_id:
+                    fa.sub_pressure += tick * (1.0 + edge_g)
+                else:
+                    fb.sub_pressure += tick * (1.0 - edge_g)
                 fa.stats.control_seconds += 1 if fa.snap.fighter_id < fb.snap.fighter_id else 0
                 fb.stats.control_seconds += 1 if fb.snap.fighter_id <= fa.snap.fighter_id else 0
 
@@ -155,7 +166,9 @@ def simulate_fight(
 
                 if succeeded:
                     if spec.damage_region:
-                        dmg = spec.base_damage * actor.effectiveness_factor() * actor.injury_penalty_factor(spec.damage_region)
+                        scale = getattr(config, "strike_damage_scale", 1.0)
+                        eff_edge = _soft_edge(actor.effectiveness_factor(), defender.effectiveness_factor(), scale=0.45, cap=0.18)
+                        dmg = spec.base_damage * scale * (0.85 + 0.15 * actor.effectiveness_factor()) * (1.0 + eff_edge) * actor.injury_penalty_factor(spec.damage_region)
                         if spec.damage_region == "HEAD":
                             defender.dmg_head += dmg
                             actor.stats.damage_dealt_head += dmg
@@ -175,7 +188,9 @@ def simulate_fight(
                         state = FightState(spec.target_state_on_success)
 
                     if spec.is_submission:
-                        actor.sub_pressure += 28.0 * actor.effectiveness_factor()
+                        edge = _soft_edge(actor.snap.strength_skill + actor.snap.technical_skill, defender.snap.strength_skill + defender.snap.technical_skill, scale=40.0, cap=0.30)
+                        grp_edge = _soft_edge(actor.snap.strength_skill + actor.snap.endurance_skill, defender.snap.strength_skill + defender.snap.endurance_skill, scale=35.0, cap=0.35)
+                        actor.sub_pressure += max(2.0, (16.0 + 10.0 * grp_edge) * actor.effectiveness_factor() * (1.0 + edge))
                         defense_relief = (defender.snap.mental_skill + defender.snap.conditioning * 0.2) * 0.35
                         if actor.sub_pressure - defense_relief >= config.submission_control_threshold:
                             winner_id = actor.snap.fighter_id
@@ -194,8 +209,8 @@ def simulate_fight(
                         break
 
                     if (
-                        defender.total_damage_taken >= config.tko_accumulated_damage_threshold
-                        or (defender.stamina <= config.tko_stamina_floor_for_stoppage and defender.dmg_head > 45.0)
+                        (rnd >= 2 and defender.total_damage_taken >= config.tko_accumulated_damage_threshold)
+                        or defender.total_damage_taken >= config.tko_accumulated_damage_threshold * 1.45
                     ):
                         winner_id = actor.snap.fighter_id
                         method = "TKO"
@@ -229,20 +244,19 @@ def simulate_fight(
             for f in (fa, fb):
                 f.stamina = min(f.snap.stamina_max, f.stamina + config.intermission_seconds * config.intermission_regen_per_sec)
                 f.fatigue = max(0.0, f.fatigue - config.intermission_fatigue_relief)
-                f.sub_pressure = 0.0
-                f.dmg_head *= 0.85
+                retention = getattr(config, "intermission_sub_pressure_retention", 0.45)
+                f.sub_pressure = max(0.0, f.sub_pressure * retention - 3.0)
+                f.dmg_head *= 0.65
                 f.dmg_body *= 0.85
                 f.dmg_legs *= 0.85
 
     if state != FightState.FINISHED:
         total_a = sum(r["fighter_a"] for r in round_scores)
         total_b = sum(r["fighter_b"] for r in round_scores)
-        if total_a > total_b:
-            winner_id = fighter_a.fighter_id
-            method = "DECISION_UNANIMOUS"
-        elif total_b > total_a:
-            winner_id = fighter_b.fighter_id
-            method = "DECISION_UNANIMOUS"
+        if total_a != total_b:
+            winner_id = fighter_a.fighter_id if total_a > total_b else fighter_b.fighter_id
+            diff_r = abs(total_a - total_b)
+            method = "DECISION_SPLIT" if diff_r == 1 else "DECISION_UNANIMOUS"
         else:
             winner_id = None
             method = "DRAW"

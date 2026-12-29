@@ -20,13 +20,16 @@ class FightConfig:
     rounds: int = 3
     round_seconds: int = 300
     intermission_seconds: int = 60
-    ko_head_damage_threshold: float = 95.0
-    tko_accumulated_damage_threshold: float = 165.0
-    tko_stamina_floor_for_stoppage: float = 4.0
-    submission_control_threshold: float = 72.0
+    ko_head_damage_threshold: float = 135.0
+    tko_accumulated_damage_threshold: float = 520.0
+    tko_stamina_floor_for_stoppage: float = 0.0
+    submission_control_threshold: float = 54.0
     in_fight_rest_regen: float = 1.1
     intermission_regen_per_sec: float = 0.45
-    intermission_fatigue_relief: float = 2.5
+    intermission_fatigue_relief: float = 4.0
+    intermission_sub_pressure_retention: float = 0.45
+    submission_ground_control_tick: float = 0.85
+    strike_damage_scale: float = 0.26
     log_aggregation_window_seconds: int = 5
     actions: dict[str, ActionSpec] = field(default_factory=lambda: {
         "JAB": ActionSpec(("STANDING", "CLINCH"), 2.2, 0.4, 0.68, "HEAD", 6.5),

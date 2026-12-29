@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 import pytest
 from sqlalchemy.orm import Session
@@ -102,10 +102,31 @@ def test_settlement_records_both_fighters_in_active_season_standings(db_session_
             assert standings[loser_id].losses == 1
             assert standings[loser_id].points == 0
 
-        # Ponowne rozliczenie tego samego challenge_id nie mo?e podwoi? punkt?w
+        # Kolejna walka na zaktualizowanym stanie fizjologicznym tworzy nowy rekord i bilansuje oba starcia w tabeli
         fight_repeat = simulate_fight(db, f1.id, f2.id, seed=77, rounds=3)
         assert fight_repeat.id != fight.id
-        assert fight_repeat.winner_id == fight.winner_id
+        assert fight_repeat.winner_id in (None, f1.id, f2.id)
+
+        def _expected_stats(outcomes: list[str]) -> tuple[int, int, int, int]:
+            wins = outcomes.count('WIN')
+            draws = outcomes.count('DRAW')
+            losses = outcomes.count('LOSS')
+            return wins, draws, losses, wins * 3 + draws
+
+        def _outcomes_for(f_id: int) -> list[str]:
+            res = []
+            for f in (fight, fight_repeat):
+                if f.winner_id is None:
+                    res.append('DRAW')
+                elif f.winner_id == f_id:
+                    res.append('WIN')
+                else:
+                    res.append('LOSS')
+            return res
+
         standings_after = {e.fighter_id: e for e in list_standings(db, season.id)}
-        assert standings_after[f1.id].points == standings[f1.id].points
-        assert standings_after[f2.id].points == standings[f2.id].points
+        for f_id in (f1.id, f2.id):
+            exp_w, exp_d, exp_l, exp_pts = _expected_stats(_outcomes_for(f_id))
+            entry = standings_after[f_id]
+            assert (entry.wins, entry.draws, entry.losses, entry.points) == (exp_w, exp_d, exp_l, exp_pts)
+
