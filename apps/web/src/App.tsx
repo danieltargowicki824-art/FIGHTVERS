@@ -1,10 +1,21 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiError, FightverseApiClient } from "./api/client";
 import type { Challenge, Fighter, Season, SeasonStanding } from "./api/types";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
 
 type Tab = "leaderboard" | "challenges" | "seasons";
+
+function formatApiError(err: unknown, fallback: string): string {
+  const apiErr = err as ApiError | undefined;
+  const status = apiErr?.status;
+  const detail = apiErr?.detail;
+  if (status === 403) return detail ? `Brak uprawnie? (403): ${detail}` : "Brak uprawnie? (403).";
+  if (status === 404) return detail ? `Nie znaleziono (404): ${detail}` : "Nie znaleziono zasobu (404).";
+  if (status === 409) return detail ? `Konflikt (409): ${detail}` : "Konflikt stanu (409).";
+  if (status === 422) return detail ? `B??d danych (422): ${detail}` : "Nieprawid?owe dane wej?ciowe (422).";
+  return detail || fallback;
+}
 
 const WEIGHT_CLASSES = ["LW", "WW", "MW", "LHW", "HW"];
 
@@ -23,7 +34,7 @@ export function App() {
   const [selectedSeasonId, setSelectedSeasonId] = useState<number | null>(null);
 
   const [ringName, setRingName] = useState("");
-  const [weightClass, setWeightClass] = useState("LIGHTWEIGHT");
+  const [weightClass, setWeightClass] = useState("MW");
   const [stance, setStance] = useState("ORTHODOX");
 
   const [challengerId, setChallengerId] = useState("");
@@ -52,7 +63,7 @@ export function App() {
       const rows = await client.listLeaderboard(undefined, 20);
       setLeaderboard(rows);
     } catch (e) {
-      setError((e as ApiError).detail ?? "Nie udało się pobrać rankingu.");
+      setError(formatApiError(e, "Nie udało się pobrać rankingu."));
     }
   }
 
@@ -62,7 +73,7 @@ export function App() {
       const rows = await client.listChallenges();
       setChallenges(rows);
     } catch (e) {
-      setError((e as ApiError).detail ?? "Nie udało się pobrać wyzwań.");
+      setError(formatApiError(e, "Nie udało się pobrać wyzwań."));
     }
   }
 
@@ -78,7 +89,7 @@ export function App() {
         setStandings(st);
       }
     } catch (e) {
-      setError((e as ApiError).detail ?? "Nie udało się pobrać sezonów.");
+      setError(formatApiError(e, "Nie udało się pobrać sezonów."));
     }
   }
 
@@ -112,7 +123,7 @@ export function App() {
       setStatusMsg(`Zalogowano jako ${res.username} (account #${res.account_id}).`);
       await Promise.all([loadLeaderboard(), loadAccountFighters(res.account_id)]);
     } catch (e) {
-      setError((e as ApiError).detail ?? "Błąd logowania.");
+      setError(formatApiError(e, "Błąd logowania."));
     }
   }
 
@@ -135,7 +146,7 @@ export function App() {
       setStatusMsg("Utworzono zawodnika.");
       await Promise.all([loadLeaderboard(), loadAccountFighters(accountId)]);
     } catch (e) {
-      setError((e as ApiError).detail ?? "Nie udało się utworzyć zawodnika.");
+      setError(formatApiError(e, "Nie udało się utworzyć zawodnika."));
     }
   }
 
@@ -151,7 +162,7 @@ export function App() {
       setStatusMsg("Wysłano wyzwanie.");
       await loadChallenges();
     } catch (e) {
-      setError((e as ApiError).detail ?? "Nie udało się wysłać wyzwania.");
+      setError(formatApiError(e, "Nie udało się wysłać wyzwania."));
     }
   }
 
@@ -168,7 +179,7 @@ export function App() {
       }
       await Promise.all([loadChallenges(), loadLeaderboard()]);
     } catch (e) {
-      setError((e as ApiError).detail ?? "Operacja na wyzwaniu nie powiodła się.");
+      setError(formatApiError(e, "Operacja na wyzwaniu nie powiodła się."));
     }
   }
 
@@ -179,7 +190,7 @@ export function App() {
       const st = await client.getSeasonStandings(seasonId);
       setStandings(st);
     } catch (e) {
-      setError((e as ApiError).detail ?? "Nie udało się pobrać tabeli sezonu.");
+      setError(formatApiError(e, "Nie udało się pobrać tabeli sezonu."));
     }
   }
 
