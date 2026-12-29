@@ -17,12 +17,12 @@ export const ChallengeBattleScreen: React.FC<ChallengeBattleScreenProps> = ({
     defaultEngine
   );
 
-  function handleAccepted(nextResponse: AcceptChallengeResponse) {
+  function handleAccepted(
+    nextResponse: AcceptChallengeResponse,
+    requestedEngine?: EngineVersion
+  ) {
     setResponse(nextResponse);
-    const used = nextResponse.engine_version_used;
-    if (used === "v1" || used === "v2") {
-      setLastRequestedEngine((prev) => prev ?? used);
-    }
+    setLastRequestedEngine(requestedEngine);
   }
 
   return (
@@ -30,7 +30,7 @@ export const ChallengeBattleScreen: React.FC<ChallengeBattleScreenProps> = ({
       <ChallengeAcceptPanel
         challengeId={challengeId}
         defaultEngine={defaultEngine}
-        onAccepted={handleAccepted}
+        onAccepted={(res, reqEngine) => handleAccepted(res, reqEngine)}
       />
 
       {response && (

@@ -1,0 +1,53 @@
+﻿import React from "react";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { FightReportView } from "../FightReportView";
+
+describe("FightReportView", () => {
+  it("renders v2 physiology_deltas and round_scores", () => {
+    render(
+      <FightReportView
+        requestedEngine="v2"
+        response={{
+          challenge_id: "ch-1",
+          status: "completed",
+          engine_version_used: "v2",
+          report: {
+            engine_version: "v2",
+            winner_id: "fighter-a",
+            round_scores: [{ round: 1, a: 10, b: 9 }],
+            physiology_deltas: [
+              { fighterId: "fighter-a", staminaDelta: -12, injuries: ["bruised_rib"] },
+            ],
+            events: [{ round: 1, type: "strike", summary: "Clean body kick" }],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText(/Silnik: v2/i)).toBeTruthy();
+    expect(screen.getByText(/fighter-a/i)).toBeTruthy();
+    expect(screen.getByText(/bruised_rib/i)).toBeTruthy();
+  });
+
+  it("falls back cleanly for legacy v1 without physiology_deltas", () => {
+    render(
+      <FightReportView
+        requestedEngine="v2"
+        response={{
+          challenge_id: "ch-legacy",
+          status: "completed",
+          engine_version_used: "v1",
+          report: {
+            winner_id: "fighter-b",
+            summary_log: ["Legacy KO in round 2"],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByRole("status").textContent).toContain("fallback z v2");
+    expect(screen.getByText(/Brak danych fizjologii dla tego wpisu/i)).toBeTruthy();
+    expect(screen.getByText(/Legacy KO in round 2/i)).toBeTruthy();
+  });
+});

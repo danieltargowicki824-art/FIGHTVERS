@@ -4,7 +4,7 @@ import { acceptChallenge, type AcceptChallengeResponse, type EngineVersion } fro
 interface ChallengeAcceptPanelProps {
   challengeId: string;
   defaultEngine?: EngineVersion;
-  onAccepted?: (response: AcceptChallengeResponse) => void;
+  onAccepted?: (response: AcceptChallengeResponse, requestedEngine?: EngineVersion) => void;
 }
 
 export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
@@ -21,10 +21,10 @@ export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
   async function handleAccept() {
     setLoading(true);
     setError(null);
+    const engineVersion = selectedEngine === "auto" ? undefined : selectedEngine;
     try {
-      const engineVersion = selectedEngine === "auto" ? undefined : selectedEngine;
       const response = await acceptChallenge(challengeId, { engineVersion });
-      onAccepted?.(response);
+      onAccepted?.(response, engineVersion);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nie udało się zaakceptować wyzwania.");
     } finally {
