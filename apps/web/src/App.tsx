@@ -68,6 +68,7 @@ export function App() {
             Raport
           </button>
         </nav>
+        <AuthSessionBar />
         {selectedChallengeId && (
           <p role="status">Wybrane wyzwanie: {selectedChallengeId}</p>
         )}
@@ -107,5 +108,6 @@ export function App() {
 }
 
 export default App;
+
 
 

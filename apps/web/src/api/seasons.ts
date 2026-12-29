@@ -1,4 +1,5 @@
-﻿export interface Season {
+﻿import { authHeaders } from "./auth";
+export interface Season {
   id: number;
   name: string;
   weight_class: string;
@@ -39,7 +40,7 @@ export async function fetchSeasons(weightClass?: string): Promise<Season[]> {
 export async function createSeason(name: string, weightClass: string): Promise<Season> {
   const res = await fetch(`${API_BASE}/seasons`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ name, weight_class: weightClass }),
   });
   return readJson<Season>(res);
@@ -51,7 +52,7 @@ export async function enrollFighterInSeason(
 ): Promise<SeasonEntry> {
   const res = await fetch(`${API_BASE}/seasons/${seasonId}/entries`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ fighter_id: fighterId }),
   });
   return readJson<SeasonEntry>(res);
@@ -67,3 +68,4 @@ export async function fetchSeasonStandings(seasonId: number): Promise<SeasonEntr
   if (Array.isArray(data.standings)) return data.standings;
   return [];
 }
+

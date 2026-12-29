@@ -1,4 +1,5 @@
-﻿export interface PhysiologyState {
+﻿import { authHeaders } from "./auth";
+export interface PhysiologyState {
   fighter_id: number;
   stamina_current: number;
   stamina_max: number;
@@ -55,7 +56,7 @@ export async function startTraining(
     `train-${fighterId}-${trainingType}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const res = await fetch(`${API_BASE}/physiology/${fighterId}/trainings/start`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: authHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
       training_type: trainingType,
       idempotency_key: key,
@@ -63,3 +64,4 @@ export async function startTraining(
   });
   return readJson<TrainingSessionResponse>(res);
 }
+
