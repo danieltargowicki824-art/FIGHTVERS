@@ -24,12 +24,7 @@ describe("ChallengeAcceptPanel", () => {
       },
     });
 
-    render(
-      <ChallengeAcceptPanel
-        challengeId="ch-42"
-        onAccepted={onAccepted}
-      />
-    );
+    render(<ChallengeAcceptPanel challengeId="ch-42" onAccepted={onAccepted} />);
 
     fireEvent.click(screen.getByLabelText(/v2 — fizjologia/i));
     fireEvent.click(screen.getByRole("button", { name: /Akceptuj i symuluj/i }));
@@ -40,6 +35,35 @@ describe("ChallengeAcceptPanel", () => {
     });
 
     expect(onAccepted.mock.calls[0][1]).toBe("v2");
+  });
+
+  it("disables submit button while simulation is in flight", async () => {
+    let resolveAccept!: (value: Awaited<ReturnType<typeof challengesApi.acceptChallenge>>) => void;
+    const pending = new Promise<Awaited<ReturnType<typeof challengesApi.acceptChallenge>>>((resolve) => {
+      resolveAccept = resolve;
+    });
+
+    vi.spyOn(challengesApi, "acceptChallenge").mockReturnValue(pending);
+
+    render(<ChallengeAcceptPanel challengeId="ch-pending" />);
+
+    const button = screen.getByRole("button", { name: /Akceptuj i symuluj/i }) as HTMLButtonElement;
+    fireEvent.click(button);
+
+    await waitFor(() => {
+      expect(button.disabled).toBe(true);
+    });
+
+    resolveAccept({
+      challenge_id: "ch-pending",
+      status: "completed",
+      engine_version_used: "v2",
+      report: { engine_version: "v2", winner_id: "fighter-a" },
+    });
+
+    await waitFor(() => {
+      expect(button.disabled).toBe(false);
+    });
   });
 
   it("renders alert on API failure", async () => {
