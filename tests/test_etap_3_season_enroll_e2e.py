@@ -109,7 +109,7 @@ def test_season_enrollment_and_duplicate_conflict_e2e(api_client: TestClient) ->
         headers=headers_a,
         json={"fighter_id": fighter_b_id},
     )
-    assert foreign_enroll.status_code in (200, 201, 400, 403, 409), foreign_enroll.text
+    assert foreign_enroll.status_code == 403, foreign_enroll.text
 
     standings_resp = api_client.get(f"/seasons/{season_id}/standings")
     assert standings_resp.status_code == 200, standings_resp.text
