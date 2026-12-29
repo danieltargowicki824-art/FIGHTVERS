@@ -36,6 +36,27 @@ export async function fetchSeasons(weightClass?: string): Promise<Season[]> {
   return [];
 }
 
+export async function createSeason(name: string, weightClass: string): Promise<Season> {
+  const res = await fetch(`${API_BASE}/seasons`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, weight_class: weightClass }),
+  });
+  return readJson<Season>(res);
+}
+
+export async function enrollFighterInSeason(
+  seasonId: number,
+  fighterId: number,
+): Promise<SeasonEntry> {
+  const res = await fetch(`${API_BASE}/seasons/${seasonId}/entries`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fighter_id: fighterId }),
+  });
+  return readJson<SeasonEntry>(res);
+}
+
 export async function fetchSeasonStandings(seasonId: number): Promise<SeasonEntry[]> {
   const res = await fetch(`${API_BASE}/seasons/${seasonId}/standings`);
   const data = await readJson<SeasonEntry[] | { items?: SeasonEntry[]; standings?: SeasonEntry[] }>(

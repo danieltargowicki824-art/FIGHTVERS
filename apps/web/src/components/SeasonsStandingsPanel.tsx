@@ -1,5 +1,7 @@
-﻿import { useEffect, useState } from "react";
+﻿import { useEffect, useState, type FormEvent } from "react";
 import {
+  createSeason,
+  enrollFighterInSeason,
   fetchSeasonStandings,
   fetchSeasons,
   type Season,
@@ -12,6 +14,11 @@ export function SeasonsStandingsPanel() {
   const [standings, setStandings] = useState<SeasonEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [newSeasonName, setNewSeasonName] = useState("Sezon 1");
+  const [newSeasonWeightClass, setNewSeasonWeightClass] = useState("M_LW");
+  const [enrollFighterId, setEnrollFighterId] = useState(1);
 
   const loadStandings = async (seasonId: number) => {
     setLoading(true);
@@ -27,35 +34,33 @@ export function SeasonsStandingsPanel() {
     }
   };
 
-  useEffect(() => {
-    let active = true;
+  const loadSeasons = async (preferredId?: number) => {
     setLoading(true);
     setError(null);
-
-    fetchSeasons()
-      .then((list) => {
-        if (!active) return;
-        setSeasons(list);
-        if (list.length > 0) {
-          const firstId = list[0].id;
-          setSelectedSeasonId(firstId);
-          void loadStandings(firstId);
-        } else {
-          setSelectedSeasonId(null);
-          setStandings([]);
-          setLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (!active) return;
-        const msg = err instanceof Error ? err.message : "Nieznany błąd";
-        setError(`Błąd ładowania sezonów (${msg})`);
+    try {
+      const list = await fetchSeasons();
+      setSeasons(list);
+      if (list.length > 0) {
+        const target =
+          preferredId !== undefined && list.some((s) => s.id === preferredId)
+            ? preferredId
+            : list[0].id;
+        setSelectedSeasonId(target);
+        await loadStandings(target);
+      } else {
+        setSelectedSeasonId(null);
+        setStandings([]);
         setLoading(false);
-      });
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Nieznany błąd";
+      setError(`Błąd ładowania sezonów (${msg})`);
+      setLoading(false);
+    }
+  };
 
-    return () => {
-      active = false;
-    };
+  useEffect(() => {
+    void loadSeasons();
   }, []);
 
   const handleSeasonChange = (seasonId: number) => {
@@ -63,9 +68,65 @@ export function SeasonsStandingsPanel() {
     void loadStandings(seasonId);
   };
 
+  const handleCreateSeason = async (e: FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await createSeason(newSeasonName.trim(), newSeasonWeightClass.trim());
+      setNotice(`Utworzono sezon #${created.id} (${created.name}).`);
+      await loadSeasons(created.id);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Nieznany błąd";
+      setError(`Błąd tworzenia sezonu (${msg})`);
+    }
+  };
+
+  const handleEnroll = async (e: FormEvent) => {
+    e.preventDefault();
+    if (selectedSeasonId === null) return;
+    setError(null);
+    setNotice(null);
+    try {
+      await enrollFighterInSeason(selectedSeasonId, enrollFighterId);
+      setNotice(`Zapisano zawodnika #${enrollFighterId} do sezonu #${selectedSeasonId}.`);
+      await loadStandings(selectedSeasonId);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Nieznany błąd";
+      setError(`Błąd zapisu do sezonu (${msg})`);
+    }
+  };
+
   return (
     <section className="seasons-panel" aria-label="Sezony i tabela ligowa">
       <h3>Sezony i tabela ligowa</h3>
+
+      <form onSubmit={(e) => void handleCreateSeason(e)}>
+        <label>
+          Nazwa sezonu
+          <input
+            type="text"
+            minLength={3}
+            required
+            value={newSeasonName}
+            onChange={(e) => setNewSeasonName(e.target.value)}
+          />
+        </label>
+        <label>
+          Kategoria wagowa
+          <input
+            type="text"
+            minLength={2}
+            required
+            value={newSeasonWeightClass}
+            onChange={(e) => setNewSeasonWeightClass(e.target.value)}
+          />
+        </label>
+        <button type="submit" disabled={loading}>
+          Utwórz sezon
+        </button>
+      </form>
+
       <div className="seasons-controls">
         <label>
           Sezon
@@ -94,7 +155,25 @@ export function SeasonsStandingsPanel() {
         </button>
       </div>
 
+      {selectedSeasonId !== null && (
+        <form onSubmit={(e) => void handleEnroll(e)}>
+          <label>
+            Zawodnik (ID)
+            <input
+              type="number"
+              min={1}
+              value={enrollFighterId}
+              onChange={(e) => setEnrollFighterId(Number(e.target.value) || 1)}
+            />
+          </label>
+          <button type="submit" disabled={loading}>
+            Zapisz do sezonu
+          </button>
+        </form>
+      )}
+
       {loading && <p role="status">Ładowanie tabeli ligowej...</p>}
+      {notice && <p role="status">{notice}</p>}
       {error && <p role="alert">{error}</p>}
 
       {!loading && !error && seasons.length === 0 && (
