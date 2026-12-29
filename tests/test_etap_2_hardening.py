@@ -57,3 +57,39 @@ def test_alembic_upgrade_head_creates_all_model_tables(tmp_path: Path, monkeypat
     model_tables = set(Base.metadata.tables.keys())
     missing = sorted(model_tables - db_tables)
     assert not missing, f"Tables missing after alembic upgrade head: {missing}"
+
+
+def test_fight_settlement_writes_audit_log_entry(db_session_factory) -> None:
+    from sqlalchemy import select
+    from apps.api.modules.auth.models import Account, AuditLog, Player
+    from apps.api.modules.fighters.models import Fighter
+    from apps.api.modules.fights.service import simulate_fight
+
+    with db_session_factory() as db:
+        p1, p2 = Player(), Player()
+        db.add_all([p1, p2])
+        db.flush()
+
+        a1 = Account(player_id=p1.id, username="audit_one", email="a1@example.com", password_hash="x")
+        a2 = Account(player_id=p2.id, username="audit_two", email="a2@example.com", password_hash="x")
+        db.add_all([a1, a2])
+        db.flush()
+
+        f1 = Fighter(account_id=a1.id, ring_name="AuditOne", gender="MALE", weight_class="M_MW", stance="ORTHODOX")
+        f2 = Fighter(account_id=a2.id, ring_name="AuditTwo", gender="MALE", weight_class="M_MW", stance="SOUTHPAW")
+        db.add_all([f1, f2])
+        db.flush()
+
+        fight = simulate_fight(db, f1.id, f2.id, seed=101, rounds=3, actor_account_id=a1.id)
+
+        logs = db.scalars(select(AuditLog)).all()
+        assert len(logs) >= 1
+        def _matches(entry: AuditLog) -> bool:
+            if getattr(entry, 'action', None) != 'FIGHT_SETTLED':
+                return False
+            target_id = getattr(entry, 'target_id', None)
+            if target_id is not None:
+                return str(target_id) == str(fight.id)
+            detail = getattr(entry, 'detail', None) or ''
+            return str(fight.id) in str(detail)
+        assert any(_matches(l) for l in logs), [(getattr(l, 'action', None), getattr(l, 'target_id', None), getattr(l, 'detail', None)) for l in logs]
