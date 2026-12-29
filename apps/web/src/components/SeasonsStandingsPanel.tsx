@@ -99,7 +99,7 @@ export function SeasonsStandingsPanel() {
 
   return (
     <section className="seasons-panel" aria-label="Sezony i tabela ligowa">
-      <h3>Sezony i tabela ligowa</h3>
+      <div className="panel-head"><h3>Sezony i tabela ligowa</h3><span className="badge">v0.4.0</span></div>
 
       <form onSubmit={(e) => void handleCreateSeason(e)}>
         <label>
@@ -215,3 +215,4 @@ export function SeasonsStandingsPanel() {
     </section>
   );
 }
+
