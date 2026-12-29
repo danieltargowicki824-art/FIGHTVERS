@@ -1,4 +1,5 @@
-﻿from sqlalchemy import select
+from apps.api.modules.auth.audit import record_audit_log
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 from apps.api.modules.challenges.models import Challenge
 from apps.api.modules.fighters.models import Fighter
@@ -68,6 +69,9 @@ def decline_challenge(db: Session, actor_account_id: int, challenge_id: int) -> 
     if challenge.status != "PENDING":
         raise ChallengeStateError("Challenge is not pending")
     challenge.status = "DECLINED"
+    _actor_player_id = getattr(actor, "player_id", None) if "actor" in locals() else None
+    if _actor_player_id is not None:
+        record_audit_log(db, player_id=_actor_player_id, action="CHALLENGE_DECLINED", detail={"challenge_id": challenge.id})
     db.commit()
     db.refresh(challenge)
     return challenge

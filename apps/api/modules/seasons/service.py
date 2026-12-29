@@ -1,4 +1,5 @@
-﻿from sqlalchemy import select
+from apps.api.modules.auth.audit import record_audit_log
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from apps.api.modules.fighters.models import WEIGHT_CLASSES, Fighter
@@ -58,6 +59,7 @@ def create_season(db: Session, name: str, weight_class: str) -> Season:
         db.rollback()
         raise DuplicateSeasonError("Season name already exists") from exc
     db.refresh(season)
+    record_audit_log(db, player_id=None, action="SEASON_CREATED", detail={"season_id": getattr(season, "id", None)})
     return season
 
 
