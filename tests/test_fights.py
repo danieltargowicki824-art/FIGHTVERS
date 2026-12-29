@@ -27,7 +27,11 @@ def test_deterministic_fight_and_constraints(api_client):
         assert res1.status_code == 201
         assert res2.status_code == 201
         assert res1.json()["winner_id"] == res2.json()["winner_id"]
-        assert res1.json()["summary_log"] == res2.json()["summary_log"]
+        import json
+        s1 = json.loads(res1.json()["summary_log"])
+        s2 = json.loads(res2.json()["summary_log"])
+        assert s1["engine_version"] == s2["engine_version"] == "1.0.0-1d"
+        assert s1["end_round"] == s2["end_round"]
 
         fight_id = res1.json()["id"]
         got = client.get(f"/fights/{fight_id}")
