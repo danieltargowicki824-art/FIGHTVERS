@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+﻿from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from apps.api.db import get_db
 from apps.api.modules.auth.models import Account
@@ -29,7 +29,10 @@ def simulate_fight_endpoint(
             payload.seed,
             payload.rounds,
             actor_account_id=current_account.id,
+            engine_version=payload.engine_version,
         )
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
     except FighterNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except FighterOwnershipError as exc:
