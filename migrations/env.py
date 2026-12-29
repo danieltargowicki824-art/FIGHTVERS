@@ -14,7 +14,9 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-config.set_main_option("sqlalchemy.url", DATABASE_URL)
+import os
+env_url = os.getenv("DATABASE_URL") or config.get_main_option("sqlalchemy.url") or DATABASE_URL
+config.set_main_option("sqlalchemy.url", env_url)
 target_metadata = Base.metadata
 
 def run_migrations_offline() -> None:
