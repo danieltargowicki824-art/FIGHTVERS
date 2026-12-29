@@ -1,11 +1,15 @@
-﻿import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as challengesApi from "../../api/challenges";
 import { ChallengeAcceptPanel } from "../ChallengeAcceptPanel";
 
 describe("ChallengeAcceptPanel", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
   });
 
   it("sends selected engine_version and passes requestedEngine to onAccepted", async () => {
