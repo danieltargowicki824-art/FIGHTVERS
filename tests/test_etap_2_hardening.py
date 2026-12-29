@@ -39,7 +39,6 @@ def test_fight_simulate_requires_auth_before_payload_validation(api_client: Test
 import pytest
 
 
-@pytest.mark.xfail(reason="0484be54ccd5_init_schema does not create fighters table on fresh SQLite DB")
 def test_alembic_upgrade_head_creates_all_model_tables(tmp_path: Path, monkeypatch) -> None:
     db_file = tmp_path / "fresh_migrate.db"
     url = f"sqlite:///{db_file.as_posix()}"
