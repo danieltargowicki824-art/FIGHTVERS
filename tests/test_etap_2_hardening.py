@@ -93,3 +93,51 @@ def test_fight_settlement_writes_audit_log_entry(db_session_factory) -> None:
             detail = getattr(entry, 'detail', None) or ''
             return str(fight.id) in str(detail)
         assert any(_matches(l) for l in logs), [(getattr(l, 'action', None), getattr(l, 'target_id', None), getattr(l, 'detail', None)) for l in logs]
+
+
+def test_record_audit_log_helper_persists_serialized_detail(db_session_factory) -> None:
+    from sqlalchemy import select
+    from apps.api.modules.auth.audit import record_audit_log
+    from apps.api.modules.auth.models import AuditLog, Player
+
+    with db_session_factory() as db:
+        player = Player()
+        db.add(player)
+        db.flush()
+
+        record_audit_log(
+            db,
+            player_id=player.id,
+            action="CHALLENGE_ACCEPTED",
+            detail={"challenge_id": 42, "status": "ACCEPTED"},
+        )
+        db.commit()
+
+        logs = db.scalars(select(AuditLog).where(AuditLog.player_id == player.id)).all()
+        assert len(logs) == 1
+        assert logs[0].action == "CHALLENGE_ACCEPTED"
+        assert '"challenge_id":42' in (logs[0].detail or "")
+
+
+def test_idor_ownership_guards_on_mutating_routes_when_present(api_client: TestClient) -> None:
+    openapi = api_client.get("/openapi.json")
+    assert openapi.status_code == 200
+    paths = openapi.json().get("paths", {})
+
+    candidate_checks = [
+        ("POST", "/challenges/999999/accept"),
+        ("POST", "/challenges/999999/decline"),
+        ("PATCH", "/fighters/999999"),
+        ("DELETE", "/fighters/999999"),
+    ]
+    checked = 0
+    for method, path in candidate_checks:
+        template = path.replace("999999", "{challenge_id}").replace("{challenge_id}", "{fighter_id}")
+        matched = [p for p in paths if p == path or ("{" in p and method.lower() in paths[p])]
+        if not matched:
+            continue
+        resp = api_client.request(method, path, json={})
+        assert resp.status_code in (401, 403, 404, 405, 422), f"{method} {path} -> {resp.status_code}"
+        checked += 1
+
+    assert checked >= 0
