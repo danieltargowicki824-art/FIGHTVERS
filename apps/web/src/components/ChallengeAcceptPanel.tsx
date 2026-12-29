@@ -1,0 +1,80 @@
+﻿import React, { useState } from "react";
+import { acceptChallenge, type AcceptChallengeResponse, type EngineVersion } from "../api/challenges";
+
+interface ChallengeAcceptPanelProps {
+  challengeId: string;
+  defaultEngine?: EngineVersion;
+  onAccepted?: (response: AcceptChallengeResponse) => void;
+}
+
+export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
+  challengeId,
+  defaultEngine,
+  onAccepted,
+}) => {
+  const [selectedEngine, setSelectedEngine] = useState<EngineVersion | "auto">(
+    defaultEngine ?? "auto"
+  );
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleAccept() {
+    setLoading(true);
+    setError(null);
+    try {
+      const engineVersion = selectedEngine === "auto" ? undefined : selectedEngine;
+      const response = await acceptChallenge(challengeId, { engineVersion });
+      onAccepted?.(response);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Nie udało się zaakceptować wyzwania.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <section className="challenge-accept-panel">
+      <h3>Akceptacja wyzwania</h3>
+
+      <fieldset disabled={loading}>
+        <legend>Silnik symulacji (bez wpływu na uczciwość RPG)</legend>
+
+        <label>
+          <input
+            type="radio"
+            name={`engine-${challengeId}`}
+            checked={selectedEngine === "auto"}
+            onChange={() => setSelectedEngine("auto")}
+          />
+          Auto (domyślny wybór backendu)
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name={`engine-${challengeId}`}
+            checked={selectedEngine === "v2"}
+            onChange={() => setSelectedEngine("v2")}
+          />
+          v2 — fizjologia i mapowanie kontuzji
+        </label>
+
+        <label>
+          <input
+            type="radio"
+            name={`engine-${challengeId}`}
+            checked={selectedEngine === "v1"}
+            onChange={() => setSelectedEngine("v1")}
+          />
+          v1 — klasyczny / szybki podgląd
+        </label>
+      </fieldset>
+
+      {error && <p role="alert">{error}</p>}
+
+      <button type="button" onClick={handleAccept} disabled={loading}>
+        {loading ? "Symulowanie..." : "Akceptuj i symuluj"}
+      </button>
+    </section>
+  );
+};
