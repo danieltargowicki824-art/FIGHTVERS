@@ -1,84 +1,108 @@
 ﻿import { useState } from "react";
-import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
+import {
+  fetchChallengeHistory,
+  type AcceptChallengeResponse,
+  type EngineVersion,
+} from "./api/challenges";
 import { ChallengeAcceptPanel } from "./components/ChallengeAcceptPanel";
 import { ChallengeBattleScreen } from "./components/ChallengeBattleScreen";
+import { ChallengeCreatePanel } from "./components/ChallengeCreatePanel";
+import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
 import { FightReportView } from "./components/FightReportView";
-import { FighterPhysiologyPanel } from "./components/FighterPhysiologyPanel";
-import type { Challenge } from "./api/challenges";
 
-type Tab = "history" | "battle" | "report" | "physiology";
+type ActiveTab = "history" | "battle" | "report";
 
 export function App() {
-  const [tab, setTab] = useState<Tab>("history");
-  const [selectedChallenge, setSelectedChallenge] = useState<Challenge | null>(null);
-  const [lastFightId, setLastFightId] = useState<number | null>(null);
+  const [activeTab, setActiveTab] = useState<ActiveTab>("history");
+  const [selectedChallengeId, setSelectedChallengeId] = useState<string | null>(null);
+  const [requestedEngine, setRequestedEngine] = useState<EngineVersion>("auto");
+  const [latestResponse, setLatestResponse] = useState<AcceptChallengeResponse | null>(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
-  const handleOpenChallenge = (challenge: Challenge) => {
-    setSelectedChallenge(challenge);
-    setTab("battle");
+  const handleSelectChallenge = (challengeId: string) => {
+    setSelectedChallengeId(challengeId);
+    setActiveTab("battle");
   };
 
-  const handleAccepted = (fightId: number) => {
-    setLastFightId(fightId);
-    setTab("report");
+  const handleAccepted = (
+    response: AcceptChallengeResponse,
+    engine?: EngineVersion
+  ) => {
+    setLatestResponse(response);
+    if (engine) {
+      setRequestedEngine(engine);
+    }
+    setActiveTab("report");
+  };
+
+  const handleCreated = () => {
+    setHistoryRefreshKey((k) => k + 1);
   };
 
   return (
-    <div className="fightverse-app">
+    <main className="fightverse-app">
       <header>
         <h1>FIGHTVERSE</h1>
-        <nav aria-label="Nawigacja">
+        <nav aria-label="Widoki aplikacji">
           <button
             type="button"
-            aria-pressed={tab === "history"}
-            onClick={() => setTab("history")}
+            aria-pressed={activeTab === "history"}
+            onClick={() => setActiveTab("history")}
           >
             Historia
           </button>
           <button
             type="button"
-            aria-pressed={tab === "battle"}
-            onClick={() => setTab("battle")}
+            aria-pressed={activeTab === "battle"}
+            onClick={() => setActiveTab("battle")}
+            disabled={!selectedChallengeId}
           >
             Walka
           </button>
           <button
             type="button"
-            aria-pressed={tab === "report"}
-            onClick={() => setTab("report")}
+            aria-pressed={activeTab === "report"}
+            onClick={() => setActiveTab("report")}
+            disabled={!latestResponse}
           >
             Raport
           </button>
-          <button
-            type="button"
-            aria-pressed={tab === "physiology"}
-            onClick={() => setTab("physiology")}
-          >
-            Fizjologia
-          </button>
         </nav>
+        {selectedChallengeId && (
+          <p role="status">Wybrane wyzwanie: {selectedChallengeId}</p>
+        )}
       </header>
 
-      <main>
-        {tab === "history" && (
-          <ChallengeHistorySection onOpenChallenge={handleOpenChallenge} />
-        )}
+      {activeTab === "history" && (
+        <section className="challenge-history-workspace">
+          <ChallengeCreatePanel onCreated={handleCreated} />
+          <ChallengeHistorySection
+            key={historyRefreshKey}
+            loadHistory={fetchChallengeHistory}
+            onSelectChallenge={handleSelectChallenge}
+          />
+        </section>
+      )}
 
-        {tab === "battle" && (
-          <div className="challenge-workspace">
-            <ChallengeAcceptPanel
-              challenge={selectedChallenge}
-              onAccepted={handleAccepted}
-            />
-            <ChallengeBattleScreen challenge={selectedChallenge} />
-          </div>
-        )}
+      {activeTab === "battle" && selectedChallengeId && (
+        <section className="challenge-workspace">
+          <ChallengeAcceptPanel
+            challengeId={selectedChallengeId}
+            onAccepted={handleAccepted}
+          />
+          <ChallengeBattleScreen
+            challengeId={selectedChallengeId}
+          />
+        </section>
+      )}
 
-        {tab === "report" && <FightReportView fightId={lastFightId} />}
-
-        {tab === "physiology" && <FighterPhysiologyPanel fighterId={1} />}
-      </main>
-    </div>
+      {activeTab === "report" && latestResponse && (
+        <FightReportView
+          response={latestResponse}
+          requestedEngine={requestedEngine}
+        />
+      )}
+    </main>
   );
 }
 
