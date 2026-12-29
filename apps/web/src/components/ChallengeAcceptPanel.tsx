@@ -23,7 +23,7 @@ export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
     setError(null);
     const engineVersion = selectedEngine === "auto" ? undefined : selectedEngine;
     try {
-      const response = await acceptChallenge(challengeId, { engineVersion });
+      const response = await acceptChallenge(challengeId, { engine_version: engineVersion });
       onAccepted?.(response, engineVersion);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Nie udało się zaakceptować wyzwania.");
@@ -78,3 +78,4 @@ export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
     </section>
   );
 };
+

@@ -4,6 +4,8 @@ export type EngineVersion = "auto" | "v1" | "v2";
 
 export interface RoundScore {
   round?: number;
+  a?: number | string;
+  b?: number | string;
   fighter_a?: number;
   fighter_b?: number;
   [key: string]: unknown;
@@ -19,12 +21,13 @@ export interface PhysiologyDelta {
 export interface FightEvent {
   type?: string;
   round?: number;
+  summary?: string;
   description?: string;
   [key: string]: unknown;
 }
 
 export interface FightReport {
-  engine_version: "v1" | "v2" | string;
+  engine_version?: "v1" | "v2" | string;
   winner_id?: string | null;
   round_scores?: RoundScore[];
   physiology_deltas?: PhysiologyDelta[];
