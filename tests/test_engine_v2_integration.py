@@ -193,7 +193,7 @@ def test_v2_settlement_summary_payload_preserves_stats_events_and_deltas(tmp_pat
                     "fatigue_delta": 10.0,
                     "conditioning_delta": 0.5,
                     "exp_gain": 25,
-                    "new_injuries": [],
+                    "new_injuries": [{"body_part": "HEAD", "severity": 2}],
                 }
             },
         }
@@ -213,3 +213,67 @@ def test_v2_settlement_summary_payload_preserves_stats_events_and_deltas(tmp_pat
         assert payload["stats"][str(f1_id)]["strikes_landed"] == 42
         assert payload["events"][0] == {"event": "jab"}
         assert payload["events"][1]["type"] == "kd"
+
+def test_challenge_accept_supports_v2_engine_version(monkeypatch):
+    import json
+    from unittest.mock import patch
+    from apps.api.modules.challenges import service as challenge_service
+    from apps.api.modules.fights import settlement
+
+    captured = {}
+
+    class DummyChallenge:
+        id = 77
+        status = "PENDING"
+        fight_id = None
+        challenger_fighter_id = 10
+        challenged_fighter_id = 20
+        seed = 321
+        rounds = 3
+
+    class DummyFighter:
+        def __init__(self, fid, account_id):
+            self.id = fid
+            self.account_id = account_id
+
+    class DummyFight:
+        id = 505
+        summary_log = json.dumps({"engine_version": "v2"})
+
+    class DummyDB:
+        def get(self, model, pk):
+            name = getattr(model, "__name__", "")
+            if name == "Challenge" and pk == 77:
+                return DummyChallenge()
+            if name == "Fighter" and pk == 10:
+                return DummyFighter(10, 1)
+            if name == "Fighter" and pk == 20:
+                return DummyFighter(20, 2)
+            return None
+
+        def commit(self):
+            captured["committed"] = True
+
+        def rollback(self):
+            captured["rolled_back"] = True
+
+        def refresh(self, obj):
+            captured["refreshed"] = obj
+
+    def fake_simulate_fight(db, **kwargs):
+        captured["sim_kwargs"] = kwargs
+        return DummyFight()
+
+    monkeypatch.setattr(challenge_service, "simulate_fight", fake_simulate_fight)
+    with patch.object(settlement, "simulate_fight_v2", create=True):
+        ch = challenge_service.accept_and_simulate_challenge(
+            DummyDB(),
+            actor_account_id=2,
+            challenge_id=77,
+            engine_version="v2",
+        )
+
+    assert ch.status == "COMPLETED"
+    assert ch.fight_id == 505
+    assert captured["sim_kwargs"]["engine_version"] == "v2"
+    assert captured["committed"] is True

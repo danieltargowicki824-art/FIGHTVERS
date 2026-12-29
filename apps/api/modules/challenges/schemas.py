@@ -1,3 +1,4 @@
+from typing import Literal
 from datetime import datetime
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -17,3 +18,6 @@ class ChallengeResponse(BaseModel):
     status: str
     fight_id: int | None
     created_at: datetime
+
+class ChallengeAcceptRequest(BaseModel):
+    engine_version: Literal["v1", "v2"] | None = None

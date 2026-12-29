@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import Body, APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 from apps.api.db import get_db
 from apps.api.modules.auth.models import Account
 from apps.api.modules.auth.router import get_current_account
-from apps.api.modules.challenges.schemas import ChallengeCreateRequest, ChallengeResponse
+from apps.api.modules.challenges.schemas import ChallengeAcceptRequest, ChallengeCreateRequest, ChallengeResponse
 from apps.api.modules.challenges.service import (
     ChallengeNotFoundError,
     ChallengeOwnershipError,
@@ -49,11 +49,18 @@ def list_challenges_endpoint(
 @router.post("/{challenge_id}/accept", response_model=ChallengeResponse)
 def accept_challenge_endpoint(
     challenge_id: int,
+    payload: ChallengeAcceptRequest | None = Body(default=None),
     current_account: Account = Depends(get_current_account),
     db: Session = Depends(get_db),
 ) -> ChallengeResponse:
+    engine_version = payload.engine_version if payload and payload.engine_version else "v1"
     try:
-        return accept_and_simulate_challenge(db, actor_account_id=current_account.id, challenge_id=challenge_id)
+        return accept_and_simulate_challenge(
+            db,
+            actor_account_id=current_account.id,
+            challenge_id=challenge_id,
+            engine_version=engine_version,
+        )
     except ChallengeNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
     except ChallengeOwnershipError as exc:

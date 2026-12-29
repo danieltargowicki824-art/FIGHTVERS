@@ -76,7 +76,7 @@ def decline_challenge(db: Session, actor_account_id: int, challenge_id: int) -> 
     db.refresh(challenge)
     return challenge
 
-def accept_and_simulate_challenge(db: Session, actor_account_id: int, challenge_id: int) -> Challenge:
+def accept_and_simulate_challenge(db: Session, actor_account_id: int, challenge_id: int, engine_version: str = "v1") -> Challenge:
     challenge = db.get(Challenge, challenge_id)
     if challenge is None:
         raise ChallengeNotFoundError("Challenge not found")
@@ -98,6 +98,7 @@ def accept_and_simulate_challenge(db: Session, actor_account_id: int, challenge_
             seed=challenge.seed,
             rounds=challenge.rounds,
             actor_account_id=challenger.account_id,
+            engine_version=engine_version,
             commit=False,
         )
         challenge.status = "COMPLETED"
@@ -106,10 +107,5 @@ def accept_and_simulate_challenge(db: Session, actor_account_id: int, challenge_
     except Exception:
         db.rollback()
         raise
-    db.refresh(challenge)
-    return challenge
-    challenge.status = "COMPLETED"
-    challenge.fight_id = fight.id
-    db.commit()
     db.refresh(challenge)
     return challenge
