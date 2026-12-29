@@ -301,3 +301,100 @@ tbody tr:nth-child(3) td:first-child {
     width: 100%;
   }
 }
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.panel-head h3 {
+  margin: 0;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-main);
+}
+
+.badge-gold {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.meter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin: 10px 0 14px;
+}
+
+.meter-card {
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+}
+
+.meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.9);
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+
+.meter-stamina {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+.meter-fatigue {
+  background: linear-gradient(90deg, #d97706, #ef4444);
+}
+
+.meter-cond {
+  background: linear-gradient(90deg, #2563eb, #38bdf8);
+}
+
+.fighter-name {
+  font-weight: 700;
+}
+
+.stat-win {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.stat-draw {
+  color: #cbd5e1;
+}
+
+.stat-loss {
+  color: #f87171;
+  font-weight: 700;
+}
