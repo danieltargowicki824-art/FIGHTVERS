@@ -12,7 +12,13 @@ from apps.api.modules.fights.service import simulate_fight
 
 
 def _make_db():
-    engine = create_engine("sqlite://")
+    from sqlalchemy.pool import StaticPool
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
     Base.metadata.create_all(engine)
     SessionFactory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=True)
     return SessionFactory()
@@ -67,3 +73,80 @@ def test_simulate_fight_rejects_unsupported_engine_version():
 
         with pytest.raises(ValueError):
             simulate_fight(db, f1.id, f2.id, seed=77, rounds=3, engine_version="v99")
+
+
+def test_simulate_endpoint_engine_version_contract(tmp_path):
+    from fastapi.testclient import TestClient
+    from apps.api.db import get_db
+    from apps.api.main import app
+    from apps.api.modules.auth.router import get_current_account
+
+    db_path = tmp_path / "test_fights.db"
+    engine = create_engine(
+        f"sqlite:///{db_path}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    SessionFactory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=True)
+
+    with SessionFactory() as db:
+        p1, p2 = Player(), Player()
+        db.add_all([p1, p2])
+        db.flush()
+        a1 = Account(player_id=p1.id, username="api_one", email="api_1@example.com", password_hash="x")
+        a2 = Account(player_id=p2.id, username="api_two", email="api_2@example.com", password_hash="x")
+        db.add_all([a1, a2])
+        db.flush()
+        f1 = Fighter(account_id=a1.id, ring_name="API One", gender="MALE", weight_class="M_MW", stance="ORTHODOX")
+        f2 = Fighter(account_id=a2.id, ring_name="API Two", gender="MALE", weight_class="M_MW", stance="SOUTHPAW")
+        db.add_all([f1, f2])
+        db.commit()
+        f1_id, f2_id = f1.id, f2.id
+
+    def override_get_db():
+        with SessionFactory() as session:
+            yield session
+
+    def override_current_account():
+        with SessionFactory() as session:
+            return session.query(Account).filter(Account.username == "api_one").one()
+
+    app.dependency_overrides[get_db] = override_get_db
+    app.dependency_overrides[get_current_account] = override_current_account
+    try:
+        client = TestClient(app)
+
+        res_default = client.post(
+            "/fights/simulate",
+            json={"fighter_a_id": f1_id, "fighter_b_id": f2_id, "seed": 77, "rounds": 3},
+        )
+        assert res_default.status_code == 201
+        assert res_default.json()["engine_version"] == "1.0.0-1d"
+
+        res_v2 = client.post(
+            "/fights/simulate",
+            json={
+                "fighter_a_id": f1_id,
+                "fighter_b_id": f2_id,
+                "seed": 77,
+                "rounds": 3,
+                "engine_version": "v2",
+            },
+        )
+        assert res_v2.status_code == 201
+        assert res_v2.json()["engine_version"] == "v2"
+
+        res_invalid = client.post(
+            "/fights/simulate",
+            json={
+                "fighter_a_id": f1_id,
+                "fighter_b_id": f2_id,
+                "seed": 77,
+                "rounds": 3,
+                "engine_version": "v99",
+            },
+        )
+        assert res_invalid.status_code == 422
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
