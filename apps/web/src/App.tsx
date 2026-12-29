@@ -6,6 +6,7 @@ import {
 } from "./api/challenges";
 import { ChallengeAcceptPanel } from "./components/ChallengeAcceptPanel";
 import { ChallengeBattleScreen } from "./components/ChallengeBattleScreen";
+import { ChallengeCreatePanel } from "./components/ChallengeCreatePanel";
 import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
 import { FightReportView } from "./components/FightReportView";
 
@@ -16,6 +17,7 @@ export function App() {
   const [selectedChallengeId, setSelectedChallengeId] = useState<string | null>(null);
   const [requestedEngine, setRequestedEngine] = useState<EngineVersion>("auto");
   const [latestResponse, setLatestResponse] = useState<AcceptChallengeResponse | null>(null);
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
 
   const handleSelectChallenge = (challengeId: string) => {
     setSelectedChallengeId(challengeId);
@@ -31,6 +33,10 @@ export function App() {
       setRequestedEngine(engine);
     }
     setActiveTab("report");
+  };
+
+  const handleCreated = () => {
+    setHistoryRefreshKey((k) => k + 1);
   };
 
   return (
@@ -68,10 +74,14 @@ export function App() {
       </header>
 
       {activeTab === "history" && (
-        <ChallengeHistorySection
-          loadHistory={fetchChallengeHistory}
-          onSelectChallenge={handleSelectChallenge}
-        />
+        <section className="challenge-history-workspace">
+          <ChallengeCreatePanel onCreated={handleCreated} />
+          <ChallengeHistorySection
+            key={historyRefreshKey}
+            loadHistory={fetchChallengeHistory}
+            onSelectChallenge={handleSelectChallenge}
+          />
+        </section>
       )}
 
       {activeTab === "battle" && selectedChallengeId && (
@@ -97,4 +107,3 @@ export function App() {
 }
 
 export default App;
-
