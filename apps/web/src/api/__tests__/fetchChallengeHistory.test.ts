@@ -6,13 +6,18 @@ describe("fetchChallengeHistory", () => {
     vi.unstubAllGlobals();
   });
 
-  it("returns parsed challenge history on 200 OK and forwards AbortSignal", async () => {
+  it("maps /api/challenges items to challenge_id and forwards AbortSignal", async () => {
     const controller = new AbortController();
     const payload = [
       {
-        challenge_id: "ch-1",
+        id: 1,
+        challenger_fighter_id: 2,
+        challenged_fighter_id: 3,
+        seed: 42,
+        rounds: 3,
         status: "completed",
-        engine_version_used: "v2",
+        fight_id: 9,
+        created_at: "2026-12-29T17:00:00Z",
       },
     ];
 
@@ -24,8 +29,9 @@ describe("fetchChallengeHistory", () => {
 
     const result = await fetchChallengeHistory(controller.signal);
 
-    expect(result).toEqual(payload);
-    expect(fetchMock).toHaveBeenCalledWith("/api/challenges/history", {
+    expect(result[0].challenge_id).toBe("1");
+    expect(result[0].status).toBe("completed");
+    expect(fetchMock).toHaveBeenCalledWith("/api/challenges", {
       signal: controller.signal,
     });
   });

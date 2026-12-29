@@ -45,6 +45,20 @@ export interface AcceptChallengeResponse {
   report?: FightReport;
 }
 
+interface BackendChallengeItem {
+  id: number | string;
+  challenger_fighter_id?: number;
+  challenged_fighter_id?: number;
+  seed?: number;
+  rounds?: number;
+  status: string;
+  fight_id?: number | null;
+  created_at?: string;
+  engine_version_used?: "v1" | "v2" | string;
+  requested_engine?: EngineVersion;
+  winner_id?: string | number | null;
+}
+
 export async function acceptChallenge(
   challengeId: string,
   options?: { engine_version?: EngineVersion; signal?: AbortSignal }
@@ -53,7 +67,9 @@ export async function acceptChallenge(
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      engine_version: options?.engine_version ?? "auto",
+      engine_version: options?.engine_version === "auto" || !options?.engine_version
+        ? null
+        : options.engine_version,
     }),
     signal: options?.signal,
   });
@@ -66,11 +82,20 @@ export async function acceptChallenge(
 }
 
 export async function fetchChallengeHistory(
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  fighterId?: number
 ): Promise<ChallengeHistoryItem[]> {
-  const res = await fetch("/api/challenges/history", { signal });
+  const query = fighterId !== undefined ? `?fighter_id=${encodeURIComponent(String(fighterId))}` : "";
+  const res = await fetch(`/api/challenges${query}`, { signal });
   if (!res.ok) {
     throw new Error(`Błąd pobierania historii (${res.status})`);
   }
-  return (await res.json()) as ChallengeHistoryItem[];
+
+  const data = (await res.json()) as BackendChallengeItem[];
+  return data.map((item) => ({
+    ...item,
+    challenge_id: String(item.id),
+    status: item.status,
+    engine_version_used: item.engine_version_used ?? "v1",
+  })) as ChallengeHistoryItem[];
 }
