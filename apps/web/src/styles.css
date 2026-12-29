@@ -10,7 +10,7 @@ body {
 }
 
 .fightverse-app {
-  max-width: 960px;
+  max-width: 980px;
   margin: 0 auto;
   padding: 24px;
   display: grid;
@@ -22,14 +22,14 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 12px 20px;
-  padding-bottom: 12px;
+  padding-bottom: 14px;
   border-bottom: 1px solid #d8dde6;
 }
 
 .fightverse-app h1 {
   margin: 0;
-  font-size: 1.6rem;
-  letter-spacing: 0.04em;
+  font-size: 1.65rem;
+  letter-spacing: 0.05em;
 }
 
 .fightverse-app nav {
@@ -43,7 +43,13 @@ body {
   border-radius: 6px;
   background: #ffffff;
   color: #16181d;
+  font-weight: 500;
   cursor: pointer;
+}
+
+.fightverse-app button:hover:not(:disabled) {
+  border-color: #8f9bb0;
+  background: #f9fafc;
 }
 
 .fightverse-app button[aria-pressed="true"] {
@@ -57,6 +63,14 @@ body {
   cursor: not-allowed;
 }
 
+[role="status"] {
+  margin: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #eef2f7;
+  font-size: 0.9rem;
+}
+
 .challenge-history-workspace,
 .challenge-workspace {
   display: grid;
@@ -65,14 +79,19 @@ body {
 
 .challenge-create-panel,
 .challenge-history-workspace > section,
-.challenge-workspace > section {
+.challenge-workspace > section,
+.fightverse-app > section {
   background: #ffffff;
   border: 1px solid #dfe4ec;
-  border-radius: 8px;
-  padding: 16px;
+  border-radius: 10px;
+  padding: 18px;
+  box-shadow: 0 1px 2px rgba(22, 24, 29, 0.04);
 }
 
-.challenge-create-panel h3 {
+.challenge-create-panel h3,
+.challenge-history-workspace h3,
+.challenge-workspace h3,
+.fightverse-app > section h3 {
   margin: 0 0 12px;
 }
 
@@ -88,6 +107,7 @@ body {
   flex-direction: column;
   gap: 4px;
   font-size: 0.9rem;
+  color: #343a46;
 }
 
 .challenge-create-panel input {
@@ -95,9 +115,36 @@ body {
   padding: 7px 10px;
   border: 1px solid #c6cdd9;
   border-radius: 6px;
+  font-size: 0.95rem;
+}
+
+.challenge-history-workspace ul,
+.challenge-workspace ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.challenge-history-workspace li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #e6ebf2;
+  border-radius: 8px;
+  background: #fafbfd;
 }
 
 [role="alert"] {
   color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 6px;
+  padding: 8px 12px;
   margin: 10px 0 0;
+  font-size: 0.9rem;
 }
