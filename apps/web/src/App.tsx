@@ -32,6 +32,7 @@ export function App() {
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [standings, setStandings] = useState<SeasonStanding[]>([]);
   const [selectedSeasonId, setSelectedSeasonId] = useState<number | null>(null);
+  const [challengeStatusFilter, setChallengeStatusFilter] = useState<string>("ALL");
   const [enrollFighterId, setEnrollFighterId] = useState<string>("");
 
   const [ringName, setRingName] = useState("");
@@ -316,9 +317,22 @@ export function App() {
             />
             <button type="submit">Wyślij wyzwanie</button>
           </form>
+          <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 12 }}>
+            <label htmlFor="challenge-status-filter">Status:</label>
+            <select
+              id="challenge-status-filter"
+              value={challengeStatusFilter}
+              onChange={(e) => setChallengeStatusFilter(e.target.value)}
+            >
+              <option value="ALL">ALL</option>
+              <option value="PENDING">PENDING</option>
+              <option value="ACCEPTED">ACCEPTED</option>
+              <option value="DECLINED">DECLINED</option>
+            </select>
+          </div>
 
           <ul style={{ listStyle: "none", padding: 0, display: "grid", gap: 8 }}>
-            {challenges.map((ch) => (
+            {challenges.filter((c) => challengeStatusFilter === "ALL" || c.status === challengeStatusFilter).map((ch) => (
               <li key={ch.id} style={{ border: "1px solid #d1d5db", padding: 12, borderRadius: 6 }}>
                 <div>
                   <strong>#{ch.id}</strong> — {ch.challenger_fighter_id} vs {ch.challenged_fighter_id} ({ch.status})
