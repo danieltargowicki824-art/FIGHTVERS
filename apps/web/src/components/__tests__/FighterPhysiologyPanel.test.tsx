@@ -1,6 +1,6 @@
 ﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import * as physiologyApi from "../api/physiology";
+import * as physiologyApi from "../../api/physiology";
 import { FighterPhysiologyPanel } from "../FighterPhysiologyPanel";
 
 describe("FighterPhysiologyPanel", () => {
@@ -33,3 +33,4 @@ describe("FighterPhysiologyPanel", () => {
     expect(await screen.findByText("90")).toBeTruthy();
   });
 });
+
