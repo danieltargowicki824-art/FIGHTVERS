@@ -99,3 +99,44 @@ export async function fetchChallengeHistory(
     engine_version_used: item.engine_version_used ?? "v1",
   })) as ChallengeHistoryItem[];
 }
+
+export interface CreateChallengeRequest {
+  challenger_fighter_id: number;
+  challenged_fighter_id: number;
+  seed?: number;
+  rounds?: number;
+}
+
+export interface ChallengeItemResponse {
+  id: number;
+  challenger_fighter_id: number;
+  challenged_fighter_id: number;
+  seed: number;
+  rounds: number;
+  status: string;
+  fight_id: number | null;
+  created_at: string;
+}
+
+export async function createChallenge(
+  payload: CreateChallengeRequest,
+  signal?: AbortSignal
+): Promise<ChallengeItemResponse> {
+  const res = await fetch("/api/challenges", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      challenger_fighter_id: payload.challenger_fighter_id,
+      challenged_fighter_id: payload.challenged_fighter_id,
+      seed: payload.seed ?? 42,
+      rounds: payload.rounds ?? 3,
+    }),
+    signal,
+  });
+
+  if (!res.ok) {
+    throw new Error(`Błąd tworzenia wyzwania (${res.status})`);
+  }
+
+  return (await res.json()) as ChallengeItemResponse;
+}
