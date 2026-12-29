@@ -9,6 +9,7 @@ import { ChallengeBattleScreen } from "./components/ChallengeBattleScreen";
 import { ChallengeCreatePanel } from "./components/ChallengeCreatePanel";
 import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
 import { FightReportView } from "./components/FightReportView";
+import { AuthSessionBar } from "./components/AuthSessionBar";
 
 type ActiveTab = "history" | "battle" | "report";
 
@@ -108,6 +109,7 @@ export function App() {
 }
 
 export default App;
+
 
 
 
