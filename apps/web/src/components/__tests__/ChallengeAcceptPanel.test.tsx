@@ -1,0 +1,53 @@
+﻿import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import * as challengesApi from "../../api/challenges";
+import { ChallengeAcceptPanel } from "../ChallengeAcceptPanel";
+
+describe("ChallengeAcceptPanel", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("sends selected engine_version and passes requestedEngine to onAccepted", async () => {
+    const onAccepted = vi.fn();
+    const spy = vi.spyOn(challengesApi, "acceptChallenge").mockResolvedValue({
+      challenge_id: "ch-42",
+      status: "completed",
+      engine_version_used: "v2",
+      report: {
+        engine_version: "v2",
+        winner_id: "fighter-a",
+      },
+    });
+
+    render(
+      <ChallengeAcceptPanel
+        challengeId="ch-42"
+        onAccepted={onAccepted}
+      />
+    );
+
+    fireEvent.click(screen.getByLabelText(/v2 — fizjologia/i));
+    fireEvent.click(screen.getByRole("button", { name: /Akceptuj i symuluj/i }));
+
+    await waitFor(() => {
+      expect(spy).toHaveBeenCalledWith("ch-42", { engineVersion: "v2" });
+      expect(onAccepted).toHaveBeenCalledTimes(1);
+    });
+
+    expect(onAccepted.mock.calls[0][1]).toBe("v2");
+  });
+
+  it("renders alert on API failure", async () => {
+    vi.spyOn(challengesApi, "acceptChallenge").mockRejectedValue(
+      new Error("503 Engine unavailable")
+    );
+
+    render(<ChallengeAcceptPanel challengeId="ch-err" />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Akceptuj i symuluj/i }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("503 Engine unavailable");
+  });
+});
