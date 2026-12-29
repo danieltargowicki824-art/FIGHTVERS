@@ -1,0 +1,103 @@
+﻿:root {
+  color-scheme: light;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+
+body {
+  margin: 0;
+  background: #f5f6f8;
+  color: #16181d;
+}
+
+.fightverse-app {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+}
+
+.fightverse-app header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #d8dde6;
+}
+
+.fightverse-app h1 {
+  margin: 0;
+  font-size: 1.6rem;
+  letter-spacing: 0.04em;
+}
+
+.fightverse-app nav {
+  display: flex;
+  gap: 8px;
+}
+
+.fightverse-app button {
+  padding: 8px 14px;
+  border: 1px solid #c6cdd9;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #16181d;
+  cursor: pointer;
+}
+
+.fightverse-app button[aria-pressed="true"] {
+  background: #16181d;
+  color: #ffffff;
+  border-color: #16181d;
+}
+
+.fightverse-app button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.challenge-history-workspace,
+.challenge-workspace {
+  display: grid;
+  gap: 16px;
+}
+
+.challenge-create-panel,
+.challenge-history-workspace > section,
+.challenge-workspace > section {
+  background: #ffffff;
+  border: 1px solid #dfe4ec;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.challenge-create-panel h3 {
+  margin: 0 0 12px;
+}
+
+.challenge-create-panel form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+
+.challenge-create-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.challenge-create-panel input {
+  width: 110px;
+  padding: 7px 10px;
+  border: 1px solid #c6cdd9;
+  border-radius: 6px;
+}
+
+[role="alert"] {
+  color: #b42318;
+  margin: 10px 0 0;
+}
