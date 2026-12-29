@@ -150,3 +150,66 @@ def test_simulate_endpoint_engine_version_contract(tmp_path):
     finally:
         app.dependency_overrides.clear()
         engine.dispose()
+
+
+def test_v2_settlement_summary_payload_preserves_stats_events_and_deltas(tmp_path):
+    import json
+    from unittest.mock import patch
+    from apps.api.modules.fights import settlement
+
+    db_path = tmp_path / "test_v2_summary.db"
+    engine = create_engine(f"sqlite:///{db_path}")
+    Base.metadata.create_all(engine)
+    SessionFactory = sessionmaker(bind=engine, autoflush=False, expire_on_commit=True)
+
+    with SessionFactory() as db:
+        p1, p2 = Player(), Player()
+        db.add_all([p1, p2])
+        db.flush()
+        a1 = Account(player_id=p1.id, username="v2_one", email="v2_1@example.com", password_hash="x")
+        a2 = Account(player_id=p2.id, username="v2_two", email="v2_2@example.com", password_hash="x")
+        db.add_all([a1, a2])
+        db.flush()
+        f1 = Fighter(account_id=a1.id, ring_name="V2 One", gender="MALE", weight_class="M_MW", stance="ORTHODOX")
+        f2 = Fighter(account_id=a2.id, ring_name="V2 Two", gender="MALE", weight_class="M_MW", stance="SOUTHPAW")
+        db.add_all([f1, f2])
+        db.commit()
+        f1_id, f2_id = f1.id, f2.id
+
+        fake_v2_res = {
+            "winner_id": str(f1_id),
+            "method": "DECISION_UNANIMOUS",
+            "round_ended": 3,
+            "second_ended": 180,
+            "round_scores": [{"round": 1, "a": 10, "b": 9}],
+            "fighter_stats": {
+                str(f1_id): {"strikes_landed": 42},
+                str(f2_id): {"strikes_landed": 31},
+            },
+            "events": ["jab", {"type": "kd", "round": 2}],
+            "physiology_deltas": {
+                str(f1_id): {
+                    "stamina_current": 80.0,
+                    "fatigue_delta": 10.0,
+                    "conditioning_delta": 0.5,
+                    "exp_gain": 25,
+                    "new_injuries": [],
+                }
+            },
+        }
+
+        with patch.object(settlement, "simulate_fight_v2", return_value=fake_v2_res, create=True):
+            fight = settlement.settle_fight(
+                db,
+                fighter_a_id=f1_id,
+                fighter_b_id=f2_id,
+                seed=123,
+                rounds=3,
+                engine_version="v2",
+            )
+
+        payload = json.loads(fight.summary_log)
+        assert payload["engine_version"] == "v2"
+        assert payload["stats"][str(f1_id)]["strikes_landed"] == 42
+        assert payload["events"][0] == {"event": "jab"}
+        assert payload["events"][1]["type"] == "kd"
