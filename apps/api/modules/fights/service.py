@@ -1,4 +1,4 @@
-from sqlalchemy import select
+﻿from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from apps.api.modules.fights.models import Fight
@@ -27,7 +27,11 @@ def simulate_fight(
     rounds: int = 3,
     actor_account_id: int | None = None,
     commit: bool = True,
+    engine_version: str = "v1",
 ) -> Fight:
+    normalized_version = engine_version.strip().lower()
+    if normalized_version not in {"v1", "v2"}:
+        raise ValueError(f"Unsupported engine_version: {engine_version!r}")
     return settle_fight(
         db,
         fighter_a_id=fighter_a_id,
@@ -36,6 +40,7 @@ def simulate_fight(
         rounds=rounds,
         actor_account_id=actor_account_id,
         commit=commit,
+        engine_version=normalized_version,
     )
 
 

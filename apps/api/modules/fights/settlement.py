@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from apps.api.modules.auth.models import AuditLog
 from apps.api.modules.fighters.models import Fighter
 from apps.api.modules.fights.engine import FightConfig, FighterSnapshot, simulate_fight
+from apps.api.modules.fights.engine.adapter import simulate_fight_v2
 from apps.api.modules.fights.models import Fight
 from apps.api.modules.physiology.models import FighterInjury, FighterPhysiology
 from apps.api.modules.seasons.models import Season, SeasonEntry
@@ -156,6 +157,7 @@ def settle_fight(
     actor_account_id: int | None = None,
     challenge_id: int | None = None,
     commit: bool = True,
+    engine_version: str = "v1",
 ) -> Fight:
     if fighter_a_id == fighter_b_id:
         raise InvalidMatchupError("Fighter cannot fight themselves")
@@ -186,7 +188,43 @@ def settle_fight(
     snap_b = _to_snapshot(fighter_b, phys_b, inj_b)
 
     cfg = FightConfig(rounds=rounds)
-    sim = simulate_fight(snap_a, snap_b, seed=seed, config=cfg)
+    normalized_version = engine_version.strip().lower()
+    if normalized_version not in {"v1", "v2"}:
+        raise ValueError(f"Unsupported engine_version: {engine_version!r}")
+
+    if normalized_version == "v2":
+        skill_a = float(getattr(fighter_a, "rating", 100.0) or (100.0 + (fighter_a.wins - fighter_a.losses) * 5.0))
+        skill_b = float(getattr(fighter_b, "rating", 100.0) or (100.0 + (fighter_b.wins - fighter_b.losses) * 5.0))
+        v2_res = simulate_fight_v2(
+            seed=seed,
+            fighter_a_id=str(fighter_a.id),
+            fighter_b_id=str(fighter_b.id),
+            skill_a=skill_a,
+            skill_b=skill_b,
+            total_rounds=rounds,
+        )
+        raw_winner = v2_res.get("winner_id")
+        if raw_winner == str(fighter_a.id):
+            v2_winner_id = fighter_a.id
+        elif raw_winner == str(fighter_b.id):
+            v2_winner_id = fighter_b.id
+        else:
+            v2_winner_id = None
+
+        class _V2SimAdapter:
+            engine_version = "v2"
+            winner_fighter_id = v2_winner_id
+            method = v2_res.get("method", "DECISION_UNANIMOUS")
+            end_round = v2_res.get("round_ended", rounds)
+            end_second = v2_res.get("second_ended", 0)
+            round_scores = []
+            stats = {}
+            events = list(v2_res.get('events') or [])[:120]
+            physiology_deltas = {}
+
+        sim = _V2SimAdapter()
+    else:
+        sim = simulate_fight(snap_a, snap_b, seed=seed, config=cfg)
 
     winner_id = sim.winner_fighter_id
     if winner_id == fighter_a.id:
@@ -203,7 +241,9 @@ def settle_fight(
         outcome_a, outcome_b = "DRAW", "DRAW"
 
     for fighter, phys in ((fighter_a, phys_a), (fighter_b, phys_b)):
-        delta = sim.physiology_deltas[fighter.id]
+        delta = sim.physiology_deltas.get(fighter.id)
+        if delta is None:
+            continue
         phys.stamina_current = max(0.0, min(float(phys.stamina_max), float(delta.stamina_current)))
         phys.fatigue = max(0.0, min(100.0, float(phys.fatigue) + float(delta.fatigue_delta)))
         phys.conditioning = max(0.0, min(100.0, float(phys.conditioning) + float(delta.conditioning_delta)))
@@ -217,13 +257,13 @@ def settle_fight(
 
     summary_payload = {
         "challenge_id": challenge_id,
-        "engine_version": sim.engine_version,
+        "engine_version": "v2" if normalized_version == "v2" else sim.engine_version,
         "end_round": sim.end_round,
         "end_second": sim.end_second,
         "round_scores": sim.round_scores,
-        "stats": {str(k): asdict(v) for k, v in sim.stats.items()},
-        "events": [asdict(e) for e in sim.events[:120]],
-        "physiology_deltas": {str(k): asdict(v) for k, v in sim.physiology_deltas.items()},
+        "stats": {str(k): (v if isinstance(v, dict) else asdict(v)) for k, v in sim.stats.items()},
+        "events": [e if isinstance(e, dict) else asdict(e) for e in sim.events[:120]],
+        "physiology_deltas": {str(k): (v if isinstance(v, dict) else asdict(v)) for k, v in sim.physiology_deltas.items()},
     }
 
     fight = Fight(
