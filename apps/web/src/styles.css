@@ -534,3 +534,23 @@ tbody tr:nth-child(3) td:first-child {
   border-color: rgba(56, 189, 248, 0.42);
   color: #7dd3fc;
 }
+
+.physiology-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 12px;
+  margin-bottom: 16px;
+}
+
+.fight-report-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fight-report section + section {
+  margin-top: 16px;
+}
