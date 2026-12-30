@@ -16,6 +16,7 @@ from apps.api.modules.seasons.router import router as seasons_router
 from apps.api.modules.physiology import models as physiology_models  # noqa: F401
 from apps.api.modules.training import router as training_router
 from apps.api.modules.economy import router as economy_router
+from apps.api.modules.economy.shop import shop_router
 from apps.api.modules.physiology.router import router as physiology_router
 
 
