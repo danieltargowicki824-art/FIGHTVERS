@@ -1,4 +1,5 @@
 import json
+
 from apps.api.modules.fighters.models import Fighter
 from apps.api.modules.fights.settlement import settle_fight
 from apps.api.modules.physiology.models import FighterPhysiology
@@ -51,5 +52,12 @@ def test_settlement_result_exposes_physiology_deltas_contract(db_session_factory
         summary = json.loads(fight.summary_log)
         deltas = summary.get("physiology_deltas") or {}
 
-        assert str(fa.id) in deltas
-        assert str(fb.id) in deltas
+        for fighter_id in (fa.id, fb.id):
+            key = str(fighter_id)
+            assert key in deltas, f"Missing physiology_deltas entry for fighter {fighter_id}"
+            entry = deltas[key]
+            assert isinstance(entry, dict), f"Expected dict for physiology_deltas[{key}]"
+            assert len(entry) > 0, f"Empty physiology_deltas entry for fighter {fighter_id}"
+            for field, value in entry.items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    assert value == value, f"NaN in physiology_deltas[{key}][{field}]"
