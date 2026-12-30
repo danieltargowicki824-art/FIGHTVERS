@@ -43,7 +43,7 @@ describe("FighterPhysiologyPanel", () => {
 
     render(<FighterPhysiologyPanel fighterId={1} />);
 
-    expect(await screen.findByText("80")).toBeTruthy();
+    expect(await screen.findAllByText("80")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Tick czasu" }));
 
@@ -51,4 +51,5 @@ describe("FighterPhysiologyPanel", () => {
     expect(await screen.findByText("90 / 100")).toBeTruthy();
   });
 });
+
 
