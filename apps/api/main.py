@@ -17,8 +17,6 @@ from apps.api.modules.physiology import models as physiology_models  # noqa: F40
 from apps.api.modules.training import router as training_router
 from apps.api.modules.economy import router as economy_router
 from apps.api.modules.physiology.router import router as physiology_router
-from apps.api.modules.training import router as training_router
-from apps.api.modules.economy import router as economy_router
 
 
 @asynccontextmanager
