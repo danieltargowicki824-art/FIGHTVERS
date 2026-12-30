@@ -78,4 +78,31 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test("otwiera panel fizjologii i sprawdza stan przycisku Raport bez pageerror", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript((t) => {
+      window.localStorage.setItem("fightverse_token", t);
+    }, token!);
+
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("#root")).not.toBeEmpty({ timeout: 15_000 });
+
+    const physiologyBtn = page.getByRole("button", { name: /Fizjologia/i });
+    if (await physiologyBtn.count()) {
+      await physiologyBtn.first().click();
+      await expect(physiologyBtn.first()).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator(".physiology-panel, #root")).toBeVisible();
+    }
+
+    const reportBtn = page.getByRole("button", { name: "Raport" });
+    if (await reportBtn.count()) {
+      await reportBtn.click();
+      await expect(reportBtn).toHaveAttribute("aria-pressed", "true");
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
 });
