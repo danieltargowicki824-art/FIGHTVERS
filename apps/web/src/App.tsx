@@ -104,7 +104,14 @@ export function App() {
             Ranking
           </button>
         </nav>
-        <AuthSessionBar />
+        <AuthSessionBar
+          onSessionChange={(user) => {
+            if (user?.account_id && user.account_id > 0) {
+              setWalletAccountId(user.account_id);
+            }
+            setHistoryRefreshKey((k) => k + 1);
+          }}
+        />
         {selectedChallengeId && (
           <p role="status">Wybrane wyzwanie: {selectedChallengeId}</p>
         )}

@@ -1,7 +1,16 @@
-﻿import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { getAuthToken, login, setAuthToken } from "../api/auth";
 
-export function AuthSessionBar() {
+export interface AuthSessionUser {
+  username?: string;
+  account_id?: number;
+}
+
+interface AuthSessionBarProps {
+  onSessionChange?: (user: AuthSessionUser | null) => void;
+}
+
+export function AuthSessionBar({ onSessionChange }: AuthSessionBarProps) {
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [username, setUsername] = useState<string | null>(null);
@@ -15,9 +24,11 @@ export function AuthSessionBar() {
     setError(null);
     try {
       const res = await login(identifier.trim(), password);
+      const accountId = (res as { account_id?: number }).account_id;
       setUsername(res.username);
       setHasToken(true);
       setPassword("");
+      onSessionChange?.({ username: res.username, account_id: accountId });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Nieznany błąd";
       setError(`Błąd logowania (${msg})`);
@@ -31,6 +42,7 @@ export function AuthSessionBar() {
     setUsername(null);
     setHasToken(false);
     setError(null);
+    onSessionChange?.(null);
   };
 
   if (hasToken) {
