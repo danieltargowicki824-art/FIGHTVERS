@@ -34,6 +34,7 @@ app.include_router(seasons_router)
 app.include_router(physiology_router)
 app.include_router(training_router)
 app.include_router(economy_router)
+app.include_router(shop_router)
 
 allowed_origins = [
     origin.strip()
