@@ -1,4 +1,6 @@
-from apps.api.db import SessionLocal, Base, engine
+import uuid
+
+from apps.api.db import Base, SessionLocal, engine
 from apps.api.modules.economy.service import get_or_create_wallet, settle_fight_purse
 
 
@@ -6,16 +8,21 @@ def test_settle_fight_purse_is_idempotent() -> None:
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
-        w_wallet = get_or_create_wallet(db, 9501)
-        l_wallet = get_or_create_wallet(db, 9502)
-        w_start = w_wallet.balance
-        l_start = l_wallet.balance
+        nonce = uuid.uuid4().int % 900000
+        winner_account_id = 950000 + nonce
+        loser_account_id = 960000 + nonce
+        fight_id = 700000000 + nonce
+
+        w_wallet = get_or_create_wallet(db, winner_account_id)
+        l_wallet = get_or_create_wallet(db, loser_account_id)
+        assert w_wallet.balance == 0
+        assert l_wallet.balance == 0
 
         txs_first = settle_fight_purse(
             db,
-            fight_id=777001,
-            winner_account_id=9501,
-            loser_account_id=9502,
+            fight_id=fight_id,
+            winner_account_id=winner_account_id,
+            loser_account_id=loser_account_id,
             total_purse=1000,
             loser_share_ratio=0.25,
         )
@@ -23,9 +30,9 @@ def test_settle_fight_purse_is_idempotent() -> None:
 
         txs_second = settle_fight_purse(
             db,
-            fight_id=777001,
-            winner_account_id=9501,
-            loser_account_id=9502,
+            fight_id=fight_id,
+            winner_account_id=winner_account_id,
+            loser_account_id=loser_account_id,
             total_purse=1000,
             loser_share_ratio=0.25,
         )
@@ -33,7 +40,7 @@ def test_settle_fight_purse_is_idempotent() -> None:
 
         db.refresh(w_wallet)
         db.refresh(l_wallet)
-        assert w_wallet.balance == w_start + 750
-        assert l_wallet.balance == l_start + 250
+        assert w_wallet.balance == 750
+        assert l_wallet.balance == 250
     finally:
         db.close()
