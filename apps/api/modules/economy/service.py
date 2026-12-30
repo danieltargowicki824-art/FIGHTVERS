@@ -54,3 +54,45 @@ def apply_transaction(
     db.commit()
     db.refresh(tx)
     return tx
+
+def settle_fight_purse(
+    db: Session,
+    *,
+    fight_id: int,
+    winner_account_id: int,
+    loser_account_id: int | None = None,
+    total_purse: int = 1000,
+    loser_share_ratio: float = 0.25,
+) -> list[WalletTransaction]:
+    if total_purse <= 0:
+        return []
+
+    loser_amount = int(total_purse * loser_share_ratio) if loser_account_id else 0
+    winner_amount = max(0, total_purse - loser_amount)
+    txs: list[WalletTransaction] = []
+
+    if winner_amount > 0:
+        txs.append(
+            apply_transaction(
+                db,
+                account_id=winner_account_id,
+                tx_type="PURSE",
+                amount=winner_amount,
+                reference=f"fight:{fight_id}:winner",
+                idempotency_key=f"fight-purse:{fight_id}:w:{winner_account_id}",
+            )
+        )
+
+    if loser_account_id and loser_amount > 0:
+        txs.append(
+            apply_transaction(
+                db,
+                account_id=loser_account_id,
+                tx_type="PURSE",
+                amount=loser_amount,
+                reference=f"fight:{fight_id}:loser",
+                idempotency_key=f"fight-purse:{fight_id}:l:{loser_account_id}",
+            )
+        )
+
+    return txs
