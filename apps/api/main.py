@@ -1,4 +1,4 @@
-﻿from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager
 import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -14,7 +14,9 @@ from apps.api.modules.fights.router import router as fights_router
 from apps.api.modules.seasons import models as _season_models  # noqa: F401
 from apps.api.modules.seasons.router import router as seasons_router
 from apps.api.modules.physiology import models as physiology_models  # noqa: F401
+from apps.api.modules.training import router as training_router
 from apps.api.modules.physiology.router import router as physiology_router
+from apps.api.modules.training import router as training_router
 
 
 @asynccontextmanager
@@ -30,6 +32,7 @@ app.include_router(fights_router)
 app.include_router(challenges_router)
 app.include_router(seasons_router)
 app.include_router(physiology_router)
+app.include_router(training_router)
 
 allowed_origins = [
     origin.strip()
