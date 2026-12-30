@@ -30,33 +30,36 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
       window.localStorage.setItem("fightverse_token", t);
     }, token!);
 
-    await page.route("**/seasons**", async (route) => {
+    await page.route("**/*", async (route) => {
       const req = route.request();
-      const url = req.url();
-      if (!url.includes("/seasons")) {
-        await route.continue();
-        return;
-      }
-      if (req.method() === "POST") {
-        postHit = true;
-        const created = { id: 2, name: "Sezon E2E", status: "active" };
-        seasons = [...seasons, created];
+      const type = req.resourceType();
+      const url = new URL(req.url());
+
+      if ((type === "fetch" || type === "xhr") && url.pathname.includes("/seasons")) {
+        if (req.method() === "POST") {
+          postHit = true;
+          const created = { id: 2, name: "Sezon E2E", status: "active" };
+          seasons = [...seasons, created];
+          await route.fulfill({
+            status: 201,
+            contentType: "application/json",
+            body: JSON.stringify(created),
+          });
+          return;
+        }
         await route.fulfill({
-          status: 201,
+          status: 200,
           contentType: "application/json",
-          body: JSON.stringify(created),
+          body: JSON.stringify(seasons),
         });
         return;
       }
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(seasons),
-      });
+
+      await route.continue();
     });
 
-    await page.goto("/", { waitUntil: "domcontentloaded" });
-    await expect(page.locator("body")).not.toBeEmpty();
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("#root")).not.toBeEmpty({ timeout: 15_000 });
 
     const seasonsBtn = page.getByRole("button", { name: "Sezony" });
     await expect(seasonsBtn).toBeVisible({ timeout: 15_000 });
