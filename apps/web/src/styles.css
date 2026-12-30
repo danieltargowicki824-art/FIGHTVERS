@@ -4,7 +4,7 @@
   --bg-surface-2: #182030;
   --bg-hover: #1f293d;
   --border-subtle: rgba(148, 163, 184, 0.18);
-  --border-strong: rgba(239, 68, 68, 0.45);
+  --border-strong: rgba(239, 68, 68, 0.48);
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
   --accent-red: #ef4444;
@@ -14,7 +14,7 @@
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.38);
 }
 
 *,
@@ -29,8 +29,8 @@ body {
   padding: 0;
   min-height: 100%;
   background:
-    radial-gradient(circle at 15% 0%, rgba(239, 68, 68, 0.14), transparent 42%),
-    radial-gradient(circle at 85% 10%, rgba(245, 158, 11, 0.08), transparent 38%),
+    radial-gradient(circle at 14% 0%, rgba(239, 68, 68, 0.16), transparent 44%),
+    radial-gradient(circle at 86% 8%, rgba(245, 158, 11, 0.1), transparent 40%),
     var(--bg-arena);
   color: var(--text-main);
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -39,25 +39,57 @@ body {
 }
 
 #root {
-  max-width: 1200px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 24px 20px 64px;
 }
 
-/* Nagłówek, nawigacja i pasek sesji */
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
 header,
-.app-header {
+.app-header,
+.fightverse-app header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 14px 20px;
   padding: 16px 20px;
-  margin-bottom: 20px;
-  background: linear-gradient(180deg, rgba(24, 32, 48, 0.92), rgba(18, 23, 34, 0.92));
+  background: linear-gradient(180deg, rgba(24, 32, 48, 0.94), rgba(18, 23, 34, 0.94));
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-card);
+}
+
+.brand-title {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.brand-title h1,
+.fightverse-app h1 {
+  margin: 0;
+  font-size: 1.48rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #ffffff, #fca5a5 55%, #fde68a);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-version {
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.42);
+  color: #fecaca;
 }
 
 nav {
@@ -66,7 +98,8 @@ nav {
   gap: 8px;
 }
 
-nav button {
+nav button,
+.fightverse-app nav button {
   background: var(--bg-surface);
   color: var(--text-muted);
   border: 1px solid var(--border-subtle);
@@ -75,15 +108,17 @@ nav button {
   font-weight: 600;
   font-size: 0.92rem;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
-nav button:hover {
+nav button:hover,
+.fightverse-app nav button:hover {
   background: var(--bg-hover);
   color: var(--text-main);
 }
 
-nav button[aria-pressed="true"] {
+nav button[aria-pressed="true"],
+.fightverse-app button[aria-pressed="true"] {
   background: linear-gradient(135deg, var(--accent-red), #991b1b);
   color: #fff;
   border-color: transparent;
@@ -97,20 +132,37 @@ nav button[aria-pressed="true"] {
   gap: 8px;
 }
 
-/* Panele modułów RPG */
+.main-grid,
+.challenge-history-workspace,
+.challenge-workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 1024px) {
+  .main-grid--split {
+    grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+    align-items: start;
+  }
+}
+
 section,
 .physiology-panel,
 .seasons-panel,
-.leaderboard-panel {
+.leaderboard-panel,
+.challenge-create-panel,
+.challenge-history-workspace > section,
+.challenge-workspace > section,
+.fightverse-app > section {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
   padding: 20px 22px;
-  margin-bottom: 18px;
   box-shadow: var(--shadow-card);
 }
 
-h1, h2, h3 {
+h2, h3 {
   margin: 0 0 14px;
   letter-spacing: -0.015em;
 }
@@ -130,7 +182,18 @@ h3::before {
   background: linear-gradient(180deg, var(--accent-red), var(--accent-gold));
 }
 
-/* Formularze i kontrolki */
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.panel-head h3 {
+  margin: 0;
+}
+
 form,
 .physiology-controls,
 .seasons-controls {
@@ -161,11 +224,12 @@ select {
   min-width: 120px;
 }
 
-input:focus,
-select:focus {
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
   outline: none;
   border-color: var(--accent-gold);
-  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16);
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
 }
 
 button {
@@ -198,120 +262,6 @@ button[type="submit"]:hover:not(:disabled) {
 button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-/* Statusy i alerty */
-[role="status"] {
-  margin: 10px 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.35);
-  color: #bbf7d0;
-  font-size: 0.9rem;
-}
-
-[role="alert"] {
-  margin: 10px 0;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: rgba(239, 68, 68, 0.14);
-  border: 1px solid var(--border-strong);
-  color: #fecaca;
-  font-size: 0.9rem;
-}
-
-/* Statystyki fizjologii */
-dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-  gap: 12px;
-  margin: 12px 0 0;
-}
-
-dt {
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-dd {
-  margin: 4px 0 0;
-  font-size: 1.15rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-main);
-}
-
-/* Tabele (Sezony / Ranking / Historia) */
-table {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-thead th {
-  text-align: left;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-tbody td {
-  padding: 11px 12px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
-}
-
-tbody tr:hover {
-  background: rgba(255, 255, 255, 0.025);
-}
-
-tbody tr:nth-child(1) td:first-child {
-  color: var(--accent-gold);
-  font-weight: 800;
-}
-
-tbody tr:nth-child(2) td:first-child {
-  color: #e2e8f0;
-  font-weight: 700;
-}
-
-tbody tr:nth-child(3) td:first-child {
-  color: #d97706;
-  font-weight: 700;
-}
-
-@media (max-width: 720px) {
-  #root {
-    padding: 14px 12px 48px;
-  }
-
-  header,
-  .app-header {
-    padding: 14px;
-  }
-
-  input,
-  select {
-    width: 100%;
-  }
-}
-
-.panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.panel-head h3 {
-  margin: 0;
 }
 
 .badge {
@@ -381,60 +331,47 @@ tbody tr:nth-child(3) td:first-child {
   background: linear-gradient(90deg, #2563eb, #38bdf8);
 }
 
-.fighter-name {
+dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+}
+
+dt {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+dd {
+  margin: 4px 0 0;
+  font-size: 1.15rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
 }
 
-.stat-win {
-  color: #4ade80;
-  font-weight: 700;
-}
-
-.stat-draw {
-  color: #cbd5e1;
-}
-
-.stat-loss {
-  color: #f87171;
-  font-weight: 700;
-}
-
-.app-shell {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.brand-title {
-  display: flex;
-  align-items: baseline;
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
   gap: 10px;
 }
 
-.brand-title h1 {
-  margin: 0;
-  font-size: 1.45rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  background: linear-gradient(90deg, #ffffff, #fca5a5 55%, #fde68a);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.brand-version {
-  font-size: 0.75rem;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: rgba(239, 68, 68, 0.16);
-  border: 1px solid rgba(239, 68, 68, 0.4);
-  color: #fecaca;
-}
-
-.main-grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 18px;
+.challenge-history-workspace li,
+.challenge-workspace li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
 }
 
 .fight-log,
@@ -458,4 +395,106 @@ tbody tr:nth-child(3) td:first-child {
   font-size: 0.84rem;
   white-space: pre-wrap;
   overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+thead th {
+  text-align: left;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.1);
+}
+
+tbody tr:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+tbody tr:nth-child(1) td:first-child {
+  color: var(--accent-gold);
+  font-weight: 800;
+}
+
+tbody tr:nth-child(2) td:first-child {
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+tbody tr:nth-child(3) td:first-child {
+  color: #d97706;
+  font-weight: 700;
+}
+
+.fighter-name {
+  font-weight: 700;
+}
+
+.stat-win {
+  color: #4ade80;
+  font-weight: 700;
+}
+
+.stat-draw {
+  color: #cbd5e1;
+}
+
+.stat-loss {
+  color: #f87171;
+  font-weight: 700;
+}
+
+[role="status"] {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #bbf7d0;
+  font-size: 0.9rem;
+}
+
+[role="alert"] {
+  margin: 10px 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid var(--border-strong);
+  color: #fecaca;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 720px) {
+  #root {
+    padding: 14px 12px 48px;
+  }
+
+  header,
+  .app-header,
+  .fightverse-app header {
+    padding: 14px;
+  }
+
+  input,
+  select {
+    width: 100%;
+  }
+
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
 }
