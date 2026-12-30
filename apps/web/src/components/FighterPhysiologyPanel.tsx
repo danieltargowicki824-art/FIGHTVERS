@@ -95,51 +95,82 @@ export function FighterPhysiologyPanel({ fighterId = 1 }: Props) {
         const maxStamina = typeof anyState.max_stamina === "number" ? anyState.max_stamina : 100;
         const conditioning = typeof anyState.conditioning === "number" ? anyState.conditioning : 0;
         const fatigue = typeof anyState.fatigue === "number" ? anyState.fatigue : 0;
+        const level = typeof anyState.level === "number" ? anyState.level : 1;
+        const exp = typeof anyState.exp === "number" ? anyState.exp : 0;
+
         return (
-          <div className="physiology-bars" aria-label="Wskaźniki fizjologii">
-            {stamina !== null && (
+          <>
+            <dl className="physiology-stats">
+              <div>
+                <dt>ID ZAWODNIKA</dt>
+                <dd>{selectedId}</dd>
+              </div>
+              <div>
+                <dt>POZIOM / EXP</dt>
+                <dd>Lv.{level} ({exp} EXP)</dd>
+              </div>
+              {stamina !== null && (
+                <div>
+                  <dt>STAMINA</dt>
+                  <dd>{stamina} / {maxStamina}</dd>
+                </div>
+              )}
+              <div>
+                <dt>ZMĘCZENIE</dt>
+                <dd>{fatigue}</dd>
+              </div>
+              <div>
+                <dt>KONDYCJA</dt>
+                <dd>{conditioning}</dd>
+              </div>
+            </dl>
+
+            <div className="physiology-bars" aria-label="Wskaźniki fizjologii">
+              {stamina !== null && (
+                <div className="stat-meter">
+                  <div className="stat-meter-label">
+                    <span>Stamina</span>
+                    <span>{stamina} / {maxStamina}</span>
+                  </div>
+                  <div className="stat-meter-track">
+                    <div
+                      className="stat-meter-fill stat-meter-fill--stamina"
+                      style={{ width: `${Math.max(0, Math.min(100, (stamina / maxStamina) * 100))}%` }}
+                    />
+                  </div>
+                </div>
+              )}
               <div className="stat-meter">
                 <div className="stat-meter-label">
-                  <span>Stamina</span>
-                  <span>{stamina} / {maxStamina}</span>
+                  <span>Kondycja</span>
+                  <span>{conditioning}</span>
                 </div>
                 <div className="stat-meter-track">
                   <div
-                    className="stat-meter-fill stat-meter-fill--stamina"
-                    style={{ width: `${Math.max(0, Math.min(100, (stamina / maxStamina) * 100))}%` }}
+                    className="stat-meter-fill stat-meter-fill--condition"
+                    style={{ width: `${Math.max(0, Math.min(100, conditioning))}%` }}
                   />
                 </div>
               </div>
-            )}
-            <div className="stat-meter">
-              <div className="stat-meter-label">
-                <span>Kondycja</span>
-                <span>{conditioning}</span>
-              </div>
-              <div className="stat-meter-track">
-                <div
-                  className="stat-meter-fill stat-meter-fill--condition"
-                  style={{ width: `${Math.max(0, Math.min(100, conditioning))}%` }}
-                />
-              </div>
-            </div>
-            <div className="stat-meter">
-              <div className="stat-meter-label">
-                <span>Zmęczenie</span>
-                <span>{fatigue}</span>
-              </div>
-              <div className="stat-meter-track">
-                <div
-                  className="stat-meter-fill stat-meter-fill--fatigue"
-                  style={{ width: `${Math.max(0, Math.min(100, fatigue))}%` }}
-                />
+              <div className="stat-meter">
+                <div className="stat-meter-label">
+                  <span>Zmęczenie</span>
+                  <span>{fatigue}</span>
+                </div>
+                <div className="stat-meter-track">
+                  <div
+                    className="stat-meter-fill stat-meter-fill--fatigue"
+                    style={{ width: `${Math.max(0, Math.min(100, fatigue))}%` }}
+                  />
+                </div>
               </div>
             </div>
-          </div>
+          </>
         );
       })()}
     </section>
   );
 }
+
 
 
