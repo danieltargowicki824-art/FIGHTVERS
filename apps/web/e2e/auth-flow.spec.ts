@@ -20,6 +20,9 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
   });
 
   test("mockuje utworzenie sezonu i weryfikuje odświeżenie listy", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
     let seasons = [{ id: 1, name: "Sezon 1", status: "active" }];
     let postHit = false;
 
@@ -27,8 +30,13 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
       window.localStorage.setItem("fightverse_token", t);
     }, token!);
 
-    await page.route("**/api/seasons**", async (route) => {
+    await page.route("**/seasons**", async (route) => {
       const req = route.request();
+      const url = req.url();
+      if (!url.includes("/seasons")) {
+        await route.continue();
+        return;
+      }
       if (req.method() === "POST") {
         postHit = true;
         const created = { id: 2, name: "Sezon E2E", status: "active" };
@@ -48,16 +56,19 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
     });
 
     await page.goto("/", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("body")).not.toBeEmpty();
+
     const seasonsBtn = page.getByRole("button", { name: "Sezony" });
-    await expect(seasonsBtn).toBeVisible();
+    await expect(seasonsBtn).toBeVisible({ timeout: 15_000 });
     await seasonsBtn.click();
     await expect(page.getByText(/Sezony i tabela ligowa/i)).toBeVisible();
 
-    // Jeśli w UI jest formularz tworzenia sezonu, wywołaj POST i sprawdź odświeżenie
     const createBtn = page.getByRole("button", { name: /Utwórz sezon|Nowy sezon|Dodaj sezon/i });
     if (await createBtn.count()) {
       await createBtn.first().click();
       expect(postHit).toBeTruthy();
     }
+
+    expect(pageErrors).toEqual([]);
   });
 });
