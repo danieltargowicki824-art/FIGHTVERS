@@ -10,8 +10,17 @@ import { ChallengeCreatePanel } from "./components/ChallengeCreatePanel";
 import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
 import { FightReportView } from "./components/FightReportView";
 import { AuthSessionBar } from "./components/AuthSessionBar";
+import { FighterPhysiologyPanel } from "./components/FighterPhysiologyPanel";
+import { SeasonsStandingsPanel } from "./components/SeasonsStandingsPanel";
+import { FighterLeaderboardPanel } from "./components/FighterLeaderboardPanel";
 
-type ActiveTab = "history" | "battle" | "report";
+type ActiveTab =
+  | "history"
+  | "battle"
+  | "report"
+  | "physiology"
+  | "seasons"
+  | "leaderboard";
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("history");
@@ -41,9 +50,12 @@ export function App() {
   };
 
   return (
-    <main className="fightverse-app">
+    <main className="fightverse-app app-shell">
       <header>
-        <h1>FIGHTVERSE</h1>
+        <div className="brand-title">
+          <h1>FIGHTVERSE</h1>
+          <span className="brand-version">v0.4.0</span>
+        </div>
         <nav aria-label="Widoki aplikacji">
           <button
             type="button"
@@ -67,6 +79,27 @@ export function App() {
             disabled={!latestResponse}
           >
             Raport
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === "physiology"}
+            onClick={() => setActiveTab("physiology")}
+          >
+            Fizjologia
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === "seasons"}
+            onClick={() => setActiveTab("seasons")}
+          >
+            Sezony
+          </button>
+          <button
+            type="button"
+            aria-pressed={activeTab === "leaderboard"}
+            onClick={() => setActiveTab("leaderboard")}
+          >
+            Ranking
           </button>
         </nav>
         <AuthSessionBar />
@@ -104,12 +137,14 @@ export function App() {
           requestedEngine={requestedEngine}
         />
       )}
+
+      {activeTab === "physiology" && <FighterPhysiologyPanel />}
+
+      {activeTab === "seasons" && <SeasonsStandingsPanel />}
+
+      {activeTab === "leaderboard" && <FighterLeaderboardPanel />}
     </main>
   );
 }
 
 export default App;
-
-
-
-
