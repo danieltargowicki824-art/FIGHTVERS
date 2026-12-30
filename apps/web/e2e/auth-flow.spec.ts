@@ -90,11 +90,35 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
     await page.goto("/", { waitUntil: "load" });
     await expect(page.locator("#root")).not.toBeEmpty({ timeout: 15_000 });
 
+    let physiologyMockHit = false;
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      const type = req.resourceType();
+      const url = new URL(req.url());
+      if ((type === "fetch" || type === "xhr") && url.pathname.includes("physiology")) {
+        physiologyMockHit = true;
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            heart_rate: 168,
+            fatigue: 34,
+            recovery: 82,
+          }),
+        });
+        return;
+      }
+      await route.continue();
+    });
+
     const physiologyBtn = page.getByRole("button", { name: /Fizjologia/i });
     if (await physiologyBtn.count()) {
       await physiologyBtn.first().click();
       await expect(physiologyBtn.first()).toHaveAttribute("aria-pressed", "true");
       await expect(page.locator(".physiology-panel")).toBeVisible();
+      if (physiologyMockHit) {
+        await expect(page.locator(".physiology-panel")).toContainText(/168|34|82/);
+      }
     }
 
     const reportBtn = page.getByRole("button", { name: "Raport", exact: true });
