@@ -13,6 +13,7 @@ import { AuthSessionBar } from "./components/AuthSessionBar";
 import { FighterPhysiologyPanel } from "./components/FighterPhysiologyPanel";
 import { SeasonsStandingsPanel } from "./components/SeasonsStandingsPanel";
 import { FighterLeaderboardPanel } from "./components/FighterLeaderboardPanel";
+import { WalletPanel } from "./components/WalletPanel";
 
 type ActiveTab =
   | "history"
@@ -143,7 +144,8 @@ export function App() {
       {activeTab === "seasons" && <SeasonsStandingsPanel />}
 
       {activeTab === "leaderboard" && <FighterLeaderboardPanel />}
-    </main>
+          <WalletPanel accountId={1} />
+</main>
   );
 }
 
