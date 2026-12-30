@@ -48,8 +48,9 @@ describe("FighterPhysiologyPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Tick czasu" }));
 
     await waitFor(() => expect(tickSpy).toHaveBeenCalledWith(1));
-    expect(await screen.findByText("90 / 100")).toBeTruthy();
+    expect(await screen.findAllByText("82")).toHaveLength(2);
   });
 });
+
 
 
