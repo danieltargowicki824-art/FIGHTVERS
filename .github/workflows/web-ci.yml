@@ -28,6 +28,8 @@ jobs:
 
   api-check:
     runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: .
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,6 +40,7 @@ jobs:
           if [ -f requirements.txt ]; then
             pip install -r requirements.txt
           elif [ -f pyproject.toml ]; then
-            pip install -e ".[dev]" || pip install -e . pytest
+            pip install -e ".[dev]" || pip install -e .
           fi
+          pip install pytest httpx
       - run: pytest -q

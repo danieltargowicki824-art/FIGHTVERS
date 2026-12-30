@@ -68,7 +68,11 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
 
     const createBtn = page.getByRole("button", { name: /Utwórz sezon|Nowy sezon|Dodaj sezon/i });
     if (await createBtn.count()) {
+      const postPromise = page.waitForResponse(
+        (res) => res.url().includes("/seasons") && res.request().method() === "POST"
+      );
       await createBtn.first().click();
+      await postPromise;
       expect(postHit).toBeTruthy();
     }
 
