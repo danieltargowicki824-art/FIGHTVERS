@@ -387,4 +387,31 @@ def settle_fight(
     else:
         db.flush()
 
+        # Idempotent fight purse settlement (best-effort when owner/account ids are present)
+        try:
+            from apps.api.modules.economy.service import settle_fight_purse
+
+            def _resolve_account_id(fighter_obj: object) -> int | None:
+                for attr in ("owner_id", "account_id", "user_id"):
+                    val = getattr(fighter_obj, attr, None)
+                    if isinstance(val, int) and val > 0:
+                        return val
+                return None
+
+            if winner_id is not None:
+                winner_fighter = fighter_a if winner_id == fighter_a.id else fighter_b
+                loser_fighter = fighter_b if winner_fighter is fighter_a else fighter_a
+                winner_acc = _resolve_account_id(winner_fighter)
+                loser_acc = _resolve_account_id(loser_fighter)
+                if winner_acc is not None:
+                    settle_fight_purse(
+                        db,
+                        fight_id=fight.id,
+                        winner_account_id=winner_acc,
+                        loser_account_id=loser_acc,
+                        total_purse=1000,
+                        loser_share_ratio=0.25,
+                    )
+        except Exception:
+            pass
     return fight
