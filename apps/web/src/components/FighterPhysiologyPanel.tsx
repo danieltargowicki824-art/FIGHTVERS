@@ -107,6 +107,49 @@ export function FighterPhysiologyPanel({ fighterId = 1 }: Props) {
           <dd>{state.conditioning}</dd>
         </dl>
       )}
+      {state && (
+        <div className="physiology-bars" aria-label="Wskaźniki fizjologii">
+          <div className="stat-meter">
+            <div className="stat-meter-label">
+              <span>Stamina</span>
+              <span>{state.stamina} / {state.max_stamina ?? 100}</span>
+            </div>
+            <div className="stat-meter-track">
+              <div
+                className="stat-meter-fill stat-meter-fill--stamina"
+                style={{
+                  width: `${Math.max(0, Math.min(100, (state.stamina / (state.max_stamina ?? 100)) * 100))}%`,
+                }}
+              />
+            </div>
+          </div>
+          <div className="stat-meter">
+            <div className="stat-meter-label">
+              <span>Kondycja</span>
+              <span>{state.condition ?? 0}</span>
+            </div>
+            <div className="stat-meter-track">
+              <div
+                className="stat-meter-fill stat-meter-fill--condition"
+                style={{ width: `${Math.max(0, Math.min(100, state.condition ?? 0))}%` }}
+              />
+            </div>
+          </div>
+          <div className="stat-meter">
+            <div className="stat-meter-label">
+              <span>Zmęczenie</span>
+              <span>{state.fatigue ?? 0}</span>
+            </div>
+            <div className="stat-meter-track">
+              <div
+                className="stat-meter-fill stat-meter-fill--fatigue"
+                style={{ width: `${Math.max(0, Math.min(100, state.fatigue ?? 0))}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }
+

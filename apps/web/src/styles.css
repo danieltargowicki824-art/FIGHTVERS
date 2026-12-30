@@ -554,3 +554,91 @@ tbody tr:nth-child(3) td:first-child {
 .fight-report section + section {
   margin-top: 16px;
 }
+
+.physiology-bars {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stat-meter {
+  display: grid;
+  gap: 4px;
+}
+
+.stat-meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.stat-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 180ms ease;
+}
+
+.stat-meter-fill--stamina {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+.stat-meter-fill--condition {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+
+.stat-meter-fill--fatigue {
+  background: linear-gradient(90deg, #d97706, #ef4444);
+}
+
+.physiology-bars {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.stat-meter {
+  display: grid;
+  gap: 4px;
+}
+
+.stat-meter-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-meter-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+
+.stat-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 180ms ease;
+}
+
+.stat-meter-fill--stamina {
+  background: linear-gradient(90deg, #16a34a, #4ade80);
+}
+
+.stat-meter-fill--condition {
+  background: linear-gradient(90deg, #0284c7, #38bdf8);
+}
+
+.stat-meter-fill--fatigue {
+  background: linear-gradient(90deg, #d97706, #ef4444);
+}

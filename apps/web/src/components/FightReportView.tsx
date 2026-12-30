@@ -117,6 +117,32 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
           <p>Brak logów zdarzeń dla tego wpisu.</p>
         )}
       </section>
+      {events.length > 0 && (
+        <section>
+          <h4>Zdarzenia walki</h4>
+          <ul>
+            {events.map((ev, idx) => (
+              <li key={idx}>
+                {typeof ev === "string" ? ev : JSON.stringify(ev)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {summaryLog.length > 0 && (
+        <section>
+          <h4>Dziennik podsumowania</h4>
+          <ol>
+            {summaryLog.map((line, idx) => (
+              <li key={idx}>
+                {typeof line === "string" ? line : JSON.stringify(line)}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </article>
   );
 };
+
