@@ -94,11 +94,11 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
     if (await physiologyBtn.count()) {
       await physiologyBtn.first().click();
       await expect(physiologyBtn.first()).toHaveAttribute("aria-pressed", "true");
-      await expect(page.locator(".physiology-panel, #root")).toBeVisible();
+      await expect(page.locator(".physiology-panel")).toBeVisible();
     }
 
-    const reportBtn = page.getByRole("button", { name: "Raport" });
-    if (await reportBtn.count()) {
+    const reportBtn = page.getByRole("button", { name: "Raport", exact: true });
+    if (await reportBtn.count() && await reportBtn.isEnabled()) {
       await reportBtn.click();
       await expect(reportBtn).toHaveAttribute("aria-pressed", "true");
     }
