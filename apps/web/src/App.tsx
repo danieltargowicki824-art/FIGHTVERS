@@ -29,6 +29,7 @@ export function App() {
   const [requestedEngine, setRequestedEngine] = useState<EngineVersion>("auto");
   const [latestResponse, setLatestResponse] = useState<AcceptChallengeResponse | null>(null);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
+  const [walletAccountId, setWalletAccountId] = useState(1);
 
   const handleSelectChallenge = (challengeId: string) => {
     setSelectedChallengeId(challengeId);
@@ -144,7 +145,17 @@ export function App() {
       {activeTab === "seasons" && <SeasonsStandingsPanel />}
 
       {activeTab === "leaderboard" && <FighterLeaderboardPanel />}
-          <WalletPanel accountId={1} />
+          <div className="wallet-controls">
+            <label htmlFor="wallet-account-input">Konto portfela:</label>
+            <input
+              id="wallet-account-input"
+              type="number"
+              min={1}
+              value={walletAccountId}
+              onChange={(e) => setWalletAccountId(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </div>
+          <WalletPanel accountId={walletAccountId} refreshToken={historyRefreshKey} />
 </main>
   );
 }
