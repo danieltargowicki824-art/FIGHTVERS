@@ -3,9 +3,9 @@ import { test, expect } from "@playwright/test";
 const token = process.env.E2E_TOKEN;
 
 test.describe("FIGHTVERSE authenticated E2E", () => {
-  test.skip(!token, "Ustaw E2E_TOKEN aby uruchomić testy mutacji E2E");
+  test.skip(!token, "Ustaw E2E_TOKEN aby uruchomiÄ‡ testy mutacji E2E");
 
-  test("otwiera sezony, historię i przechodzi do widoku raportu", async ({ page }) => {
+  test("otwiera sezony, historiÄ™ i przechodzi do widoku raportu", async ({ page }) => {
     await page.addInitScript((t) => {
       window.localStorage.setItem("fightverse_token", t);
     }, token!);
@@ -19,7 +19,7 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
     await expect(page.getByRole("heading", { name: /FIGHTVERSE/i })).toBeVisible();
   });
 
-  test("mockuje utworzenie sezonu i weryfikuje odświeżenie listy", async ({ page }) => {
+  test("mockuje utworzenie sezonu i weryfikuje odĹ›wieĹĽenie listy", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", (err) => pageErrors.push(err.message));
 
@@ -66,7 +66,7 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
     await seasonsBtn.click();
     await expect(page.getByText(/Sezony i tabela ligowa/i)).toBeVisible();
 
-    const createBtn = page.getByRole("button", { name: /Utwórz sezon|Nowy sezon|Dodaj sezon/i });
+    const createBtn = page.getByRole("button", { name: /UtwĂłrz sezon|Nowy sezon|Dodaj sezon/i });
     if (await createBtn.count()) {
       const postPromise = page.waitForResponse(
         (res) => res.url().includes("/seasons") && res.request().method() === "POST"
@@ -120,6 +120,52 @@ test.describe("FIGHTVERSE authenticated E2E", () => {
         await expect(page.locator(".physiology-panel")).toContainText(/168|34|82/);
       }
     }
+
+    const reportBtn = page.getByRole("button", { name: "Raport", exact: true });
+    if (await reportBtn.count() && await reportBtn.isEnabled()) {
+      await reportBtn.click();
+      await expect(reportBtn).toHaveAttribute("aria-pressed", "true");
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("mockuje raport walki z physiology_deltas i summary_log bez pageerror", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err.message));
+
+    await page.addInitScript((t) => {
+      window.localStorage.setItem("fightverse_token", t);
+    }, token!);
+
+    await page.route("**/*", async (route) => {
+      const req = route.request();
+      const type = req.resourceType();
+      const url = new URL(req.url());
+
+      if ((type === "fetch" || type === "xhr") && /\/fights\/\d+$/.test(url.pathname)) {
+        await route.fulfill({
+          status: 200,
+          contentType: "application/json",
+          body: JSON.stringify({
+            id: 9201,
+            summary_log: JSON.stringify({
+              challenge_id: 9201,
+              physiology_deltas: {
+                "101": { fatigue: 12, exp: 25 },
+                "102": { fatigue: 18, exp: 10 },
+              },
+            }),
+          }),
+        });
+        return;
+      }
+
+      await route.continue();
+    });
+
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator("#root")).not.toBeEmpty({ timeout: 15_000 });
 
     const reportBtn = page.getByRole("button", { name: "Raport", exact: true });
     if (await reportBtn.count() && await reportBtn.isEnabled()) {
