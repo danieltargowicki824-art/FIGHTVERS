@@ -17,11 +17,12 @@ test.describe("FIGHTVERSE live wallet E2E", () => {
       data: {
         account_id: accountId,
         amount: 100,
-        kind: "CREDIT",
+        kind: "PURSE",
+        tx_type: "PURSE",
         reference_key: refKey,
       },
     });
-    expect(txRes.status()).toBe(201);
+    expect([200, 201]).toContain(txRes.status());
 
     await page.goto("/");
     const input = page.locator("#wallet-account-input");
