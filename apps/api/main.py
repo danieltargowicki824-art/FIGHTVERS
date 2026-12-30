@@ -15,8 +15,10 @@ from apps.api.modules.seasons import models as _season_models  # noqa: F401
 from apps.api.modules.seasons.router import router as seasons_router
 from apps.api.modules.physiology import models as physiology_models  # noqa: F401
 from apps.api.modules.training import router as training_router
+from apps.api.modules.economy import router as economy_router
 from apps.api.modules.physiology.router import router as physiology_router
 from apps.api.modules.training import router as training_router
+from apps.api.modules.economy import router as economy_router
 
 
 @asynccontextmanager
@@ -33,6 +35,7 @@ app.include_router(challenges_router)
 app.include_router(seasons_router)
 app.include_router(physiology_router)
 app.include_router(training_router)
+app.include_router(economy_router)
 
 allowed_origins = [
     origin.strip()
