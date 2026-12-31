@@ -108,4 +108,65 @@ describe("App", () => {
       expect(historySpy).toHaveBeenCalledTimes(2);
     });
   });
+
+  it("refreshes wallet balance after accepting a challenge in battle screen", async () => {
+    vi.spyOn(challengesApi, "fetchChallengeHistory").mockResolvedValue([
+      {
+        challenge_id: "ch-99",
+        status: "pending",
+        engine_version_used: "v2",
+        entry_fee: 100,
+      },
+    ]);
+
+    vi.spyOn(challengesApi, "acceptChallenge").mockResolvedValue({
+      challenge_id: "ch-99",
+      status: "completed",
+      engine_version_used: "v2",
+      report: {
+        engine_version: "v2",
+        winner_id: "fighter-a",
+        summary_log: ["Settled with fee"],
+      },
+    });
+
+    let walletCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/economy/wallets/1/transactions")) {
+        return new Response(JSON.stringify({ transactions: [] }), { status: 200 });
+      }
+      if (url.includes("/economy/wallets/1")) {
+        walletCalls += 1;
+        const balance = walletCalls === 1 ? 500 : 600;
+        return new Response(JSON.stringify({ account_id: 1, balance, currency: "FV" }), {
+          status: 200,
+        });
+      }
+      if (url.includes("/economy/shop")) {
+        return new Response(JSON.stringify({ items: [] }), { status: 200 });
+      }
+      return new Response("{}", { status: 200 });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wallet-balance").textContent).toContain("500 FV");
+    });
+
+    const openBtn = await screen.findByRole("button", { name: "Otw?rz" });
+    fireEvent.click(openBtn);
+
+    const acceptBtn = screen.getByRole("button", { name: /Akceptuj i symuluj/i });
+    fireEvent.click(acceptBtn);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wallet-balance").textContent).toContain("600 FV");
+    });
+
+    vi.unstubAllGlobals();
+  });
 });
