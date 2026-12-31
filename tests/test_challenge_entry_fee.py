@@ -230,3 +230,68 @@ def test_settle_challenge_entry_fee_draw_refunds_both(tmp_path: Path):
         assert db.query(Wallet).filter_by(account_id=acc_b.id).one().balance == 600
     finally:
         db.close()
+
+def test_accept_and_simulate_challenge_settles_entry_fee_e2e(tmp_path: Path):
+    from apps.api.modules.challenges.service import (
+        accept_and_simulate_challenge,
+        create_challenge,
+    )
+    from apps.api.modules.economy.service import settle_challenge_entry_fee
+
+    db = _make_session(tmp_path)
+    try:
+        acc_a, acc_b, fighter_a, fighter_b = _seed_fighters(db)
+        fee = 100
+
+        ch = create_challenge(
+            db,
+            actor_account_id=acc_a.id,
+            challenger_fighter_id=fighter_a.id,
+            challenged_fighter_id=fighter_b.id,
+            seed=42,
+            rounds=3,
+            entry_fee=fee,
+        )
+
+        wallet_a = db.query(Wallet).filter_by(account_id=acc_a.id).one()
+        wallet_b = db.query(Wallet).filter_by(account_id=acc_b.id).one()
+        assert wallet_a.balance == 500 - fee
+        assert wallet_b.balance == 500
+
+        completed = accept_and_simulate_challenge(
+            db,
+            actor_account_id=acc_b.id,
+            challenge_id=ch.id,
+            engine_version="v1",
+        )
+
+        assert completed.status == "COMPLETED"
+        assert completed.fight_id is not None
+
+        db.refresh(wallet_a)
+        db.refresh(wallet_b)
+
+        # Suma sald obu portfeli musi być zachowana (zero inflacji/wycieku)
+        assert wallet_a.balance + wallet_b.balance == 1000
+
+        # Ponowne wywołanie rozliczenia dla tego samego wyzwania nie może zmienić sald
+        winner_account_id = (
+            acc_a.id if wallet_a.balance > wallet_b.balance else (
+                acc_b.id if wallet_b.balance > wallet_a.balance else None
+            )
+        )
+        before_a, before_b = wallet_a.balance, wallet_b.balance
+        settle_challenge_entry_fee(
+            db,
+            challenge_id=ch.id,
+            entry_fee=fee,
+            challenger_account_id=acc_a.id,
+            challenged_account_id=acc_b.id,
+            winner_account_id=winner_account_id,
+        )
+        db.refresh(wallet_a)
+        db.refresh(wallet_b)
+        assert wallet_a.balance == before_a
+        assert wallet_b.balance == before_b
+    finally:
+        db.close()
