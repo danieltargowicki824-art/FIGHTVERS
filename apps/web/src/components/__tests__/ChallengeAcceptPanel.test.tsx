@@ -26,6 +26,7 @@ describe("ChallengeAcceptPanel", () => {
 
     render(<ChallengeAcceptPanel challengeId="ch-42" onAccepted={onAccepted} />);
 
+    expect(screen.getByLabelText(/Auto \(domyślny wybór backendu\)/i)).toBeTruthy();
     fireEvent.click(screen.getByLabelText(/v2 — fizjologia/i));
     fireEvent.click(screen.getByRole("button", { name: /Akceptuj i symuluj/i }));
 
@@ -78,6 +79,7 @@ describe("ChallengeAcceptPanel", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("503 Engine unavailable");
   });
+
   it("renders entry fee info when provided", () => {
     render(<ChallengeAcceptPanel challengeId="ch-fee" entryFee={200} />);
     expect(screen.getByText(/Wpisowe:\s*200\s*FV/i)).toBeTruthy();
