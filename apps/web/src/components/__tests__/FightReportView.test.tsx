@@ -75,4 +75,33 @@ describe("FightReportView", () => {
     expect(screen.getByText(/strikes_landed: 42/i)).toBeTruthy();
     expect(screen.getByText(/zmęczenie: 18/i)).toBeTruthy();
   });
+
+  it("formats object injuries, fighter_a/fighter_b scores, and event description fallback", () => {
+    render(
+      <FightReportView
+        response={{
+          challenge_id: "ch-v2-extra",
+          status: "completed",
+          engine_version_used: "v2",
+          report: {
+            engine_version: "v2",
+            winner_id: "fighter-a",
+            round_scores: [{ fighter_a: 10, fighter_b: 8 }],
+            physiology_deltas: [
+              {
+                fighterId: "fighter-a",
+                injuries: [{ code: "cut_brow", severity: 1 }],
+              },
+            ],
+            events: [{ type: "clinch", description: "Control against cage" }],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText("10")).toBeTruthy();
+    expect(screen.getByText("8")).toBeTruthy();
+    expect(screen.getByText(/cut_brow/)).toBeTruthy();
+    expect(screen.getByText(/Control against cage/)).toBeTruthy();
+  });
 });
