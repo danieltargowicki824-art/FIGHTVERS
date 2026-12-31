@@ -1,10 +1,15 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShopPanel } from "../ShopPanel";
 
 describe("ShopPanel", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
   });
 
   it("renders catalog, buys with idempotency_key, and triggers onPurchased", async () => {
@@ -27,7 +32,7 @@ describe("ShopPanel", () => {
 
     render(<ShopPanel accountId={7} onPurchased={onPurchased} />);
 
-    await waitFor(() => expect(screen.getByText("Small Tonic")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Small Tonic")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Kup" }));
 
     await waitFor(() => expect(onPurchased).toHaveBeenCalledTimes(1));
@@ -60,11 +65,11 @@ describe("ShopPanel", () => {
 
     render(<ShopPanel accountId={7} onPurchased={onPurchased} />);
 
-    await waitFor(() => expect(screen.getByText("Ring Pass")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Ring Pass")).toBeTruthy());
     fireEvent.click(screen.getByRole("button", { name: "Kup" }));
 
     await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(/409/i)
+      expect(screen.getByRole("status").textContent ?? "").toMatch(/409/i)
     );
     expect(onPurchased).not.toHaveBeenCalled();
   });
