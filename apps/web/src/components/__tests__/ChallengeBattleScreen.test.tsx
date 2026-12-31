@@ -1,4 +1,4 @@
-﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as challengesApi from "../../api/challenges";
 import { ChallengeBattleScreen } from "../ChallengeBattleScreen";
@@ -53,5 +53,35 @@ describe("ChallengeBattleScreen", () => {
     });
 
     expect(screen.getByText(/Silnik: v2/i)).toBeTruthy();
+  });
+
+  it("calls onSettled and displays entryFee", async () => {
+    const onSettled = vi.fn();
+    vi.spyOn(challengesApi, "acceptChallenge").mockResolvedValueOnce({
+      challenge_id: "ch-2",
+      status: "completed",
+      engine_version_used: "v2",
+      report: {
+        engine_version: "v2",
+        winner_id: "fighter-a",
+        summary_log: ["Clean win"],
+      },
+    });
+
+    render(
+      <ChallengeBattleScreen
+        challengeId="ch-2"
+        entryFee={150}
+        onSettled={onSettled}
+      />,
+    );
+
+    expect(screen.getByText(/Wpisowe: 150 FV/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Akceptuj i symuluj/i }));
+
+    await waitFor(() => {
+      expect(onSettled).toHaveBeenCalledTimes(1);
+    });
   });
 });

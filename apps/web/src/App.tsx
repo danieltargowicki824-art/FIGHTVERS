@@ -4,7 +4,6 @@ import {
   type AcceptChallengeResponse,
   type EngineVersion,
 } from "./api/challenges";
-import { ChallengeAcceptPanel } from "./components/ChallengeAcceptPanel";
 import { ChallengeBattleScreen } from "./components/ChallengeBattleScreen";
 import { ChallengeCreatePanel } from "./components/ChallengeCreatePanel";
 import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
@@ -37,18 +36,11 @@ export function App() {
     setActiveTab("battle");
   };
 
-  const handleAccepted = (
-    response: AcceptChallengeResponse,
-    engine?: EngineVersion
-  ) => {
-    setLatestResponse(response);
-    if (engine) {
-      setRequestedEngine(engine);
-    }
-    setActiveTab("report");
+  const handleCreated = () => {
+    setHistoryRefreshKey((k) => k + 1);
   };
 
-  const handleCreated = () => {
+  const handleSettled = () => {
     setHistoryRefreshKey((k) => k + 1);
   };
 
@@ -131,12 +123,10 @@ export function App() {
 
       {activeTab === "battle" && selectedChallengeId && (
         <section className="challenge-workspace">
-          <ChallengeAcceptPanel
-            challengeId={selectedChallengeId}
-            onAccepted={handleAccepted}
-          />
           <ChallengeBattleScreen
             challengeId={selectedChallengeId}
+            defaultEngine={requestedEngine === "auto" ? undefined : requestedEngine}
+            onSettled={handleSettled}
           />
         </section>
       )}
@@ -153,19 +143,23 @@ export function App() {
       {activeTab === "seasons" && <SeasonsStandingsPanel />}
 
       {activeTab === "leaderboard" && <FighterLeaderboardPanel />}
-          <div className="wallet-controls">
-            <label htmlFor="wallet-account-input">Konto portfela:</label>
-            <input
-              id="wallet-account-input"
-              type="number"
-              min={1}
-              value={walletAccountId}
-              onChange={(e) => setWalletAccountId(Math.max(1, Number(e.target.value) || 1))}
-            />
-          </div>
-          <WalletPanel accountId={walletAccountId} refreshToken={historyRefreshKey} />
-          <ShopPanel accountId={walletAccountId} onPurchased={() => setHistoryRefreshKey((prev) => prev + 1)} />
-</main>
+
+      <div className="wallet-controls">
+        <label htmlFor="wallet-account-input">Konto portfela:</label>
+        <input
+          id="wallet-account-input"
+          type="number"
+          min={1}
+          value={walletAccountId}
+          onChange={(e) => setWalletAccountId(Math.max(1, Number(e.target.value) || 1))}
+        />
+      </div>
+      <WalletPanel accountId={walletAccountId} refreshToken={historyRefreshKey} />
+      <ShopPanel
+        accountId={walletAccountId}
+        onPurchased={() => setHistoryRefreshKey((prev) => prev + 1)}
+      />
+    </main>
   );
 }
 
