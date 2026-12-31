@@ -4,6 +4,7 @@ export type EngineFilter = "all" | "auto" | "v1" | "v2";
 
 export interface ChallengeHistoryItem {
   challenge_id: string;
+  entry_fee?: number;
   status: string;
   requested_engine?: "auto" | "v1" | "v2";
   engine_version_used: "v1" | "v2";
