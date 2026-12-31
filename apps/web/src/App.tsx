@@ -1,4 +1,4 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import {
   fetchChallengeHistory,
   type AcceptChallengeResponse,
@@ -14,6 +14,7 @@ import { FighterPhysiologyPanel } from "./components/FighterPhysiologyPanel";
 import { SeasonsStandingsPanel } from "./components/SeasonsStandingsPanel";
 import { FighterLeaderboardPanel } from "./components/FighterLeaderboardPanel";
 import { WalletPanel } from "./components/WalletPanel";
+import { ShopPanel } from "./components/ShopPanel";
 
 type ActiveTab =
   | "history"
@@ -163,6 +164,7 @@ export function App() {
             />
           </div>
           <WalletPanel accountId={walletAccountId} refreshToken={historyRefreshKey} />
+          <ShopPanel accountId={walletAccountId} onPurchased={() => setHistoryRefreshKey((prev) => prev + 1)} />
 </main>
   );
 }
