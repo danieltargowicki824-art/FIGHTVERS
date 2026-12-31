@@ -1,8 +1,9 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 import { FightReportView } from "../FightReportView";
 
 describe("FightReportView", () => {
+  afterEach(() => cleanup());
   it("renders v2 physiology_deltas and round_scores", () => {
     render(
       <FightReportView
