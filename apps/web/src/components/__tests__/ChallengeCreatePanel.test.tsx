@@ -1,4 +1,4 @@
-﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as challengesApi from "../../api/challenges";
 import { ChallengeCreatePanel } from "../ChallengeCreatePanel";
@@ -16,6 +16,7 @@ describe("ChallengeCreatePanel", () => {
       challenger_fighter_id: 1,
       challenged_fighter_id: 2,
       seed: 42,
+        entry_fee: 0,
       rounds: 3,
       status: "pending",
       fight_id: null,
@@ -32,6 +33,7 @@ describe("ChallengeCreatePanel", () => {
         challenged_fighter_id: 2,
         rounds: 3,
         seed: 42,
+        entry_fee: 0,
       });
       expect(onCreated).toHaveBeenCalledTimes(1);
     });

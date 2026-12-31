@@ -1,4 +1,4 @@
-﻿import { authHeaders } from "./auth";
+import { authHeaders } from "./auth";
 import type { ChallengeHistoryItem } from "../components/ChallengeHistoryList";
 
 export type EngineVersion = "auto" | "v1" | "v2";
@@ -52,6 +52,7 @@ interface BackendChallengeItem {
   challenged_fighter_id?: number;
   seed?: number;
   rounds?: number;
+  entry_fee?: number;
   status: string;
   fight_id?: number | null;
   created_at?: string;
@@ -106,6 +107,7 @@ export interface CreateChallengeRequest {
   challenged_fighter_id: number;
   seed?: number;
   rounds?: number;
+  entry_fee?: number;
 }
 
 export interface ChallengeItemResponse {
@@ -114,6 +116,7 @@ export interface ChallengeItemResponse {
   challenged_fighter_id: number;
   seed: number;
   rounds: number;
+  entry_fee?: number;
   status: string;
   fight_id: number | null;
   created_at: string;
@@ -131,6 +134,7 @@ export async function createChallenge(
       challenged_fighter_id: payload.challenged_fighter_id,
       seed: payload.seed ?? 42,
       rounds: payload.rounds ?? 3,
+      entry_fee: payload.entry_fee ?? 0,
     }),
     signal,
   });

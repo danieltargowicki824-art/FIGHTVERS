@@ -1,4 +1,4 @@
-﻿import { useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import {
   createChallenge,
   type ChallengeItemResponse,
@@ -13,6 +13,7 @@ export function ChallengeCreatePanel({ onCreated }: ChallengeCreatePanelProps) {
   const [challengedId, setChallengedId] = useState("2");
   const [rounds, setRounds] = useState("3");
   const [seed, setSeed] = useState("42");
+  const [entryFee, setEntryFee] = useState("0");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -24,6 +25,7 @@ export function ChallengeCreatePanel({ onCreated }: ChallengeCreatePanelProps) {
     const challengedFighterId = Number(challengedId);
     const parsedRounds = Number(rounds);
     const parsedSeed = Number(seed);
+    const parsedEntryFee = Number(entryFee);
 
     if (
       !Number.isInteger(challengerFighterId) ||
@@ -35,6 +37,11 @@ export function ChallengeCreatePanel({ onCreated }: ChallengeCreatePanelProps) {
       return;
     }
 
+    if (!Number.isInteger(parsedEntryFee) || parsedEntryFee < 0) {
+      setError("Wpisowe musi być liczbą całkowitą >= 0.");
+      return;
+    }
+
     setSubmitting(true);
     try {
       const created = await createChallenge({
@@ -42,6 +49,7 @@ export function ChallengeCreatePanel({ onCreated }: ChallengeCreatePanelProps) {
         challenged_fighter_id: challengedFighterId,
         rounds: Number.isInteger(parsedRounds) ? parsedRounds : 3,
         seed: Number.isInteger(parsedSeed) ? parsedSeed : 42,
+        entry_fee: parsedEntryFee,
       });
       onCreated?.(created);
     } catch (err) {
@@ -90,6 +98,15 @@ export function ChallengeCreatePanel({ onCreated }: ChallengeCreatePanelProps) {
             min={0}
             value={seed}
             onChange={(e) => setSeed(e.target.value)}
+          />
+        </label>
+        <label>
+          Wpisowe (FV)
+          <input
+            type="number"
+            min={0}
+            value={entryFee}
+            onChange={(e) => setEntryFee(e.target.value)}
           />
         </label>
         <button type="submit" disabled={submitting}>
