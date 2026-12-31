@@ -134,7 +134,7 @@ describe("App", () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input);
       if (url.includes("/economy/wallets/1/transactions")) {
-        return new Response(JSON.stringify({ transactions: [] }), { status: 200 });
+        return new Response(JSON.stringify([]), { status: 200 });
       }
       if (url.includes("/economy/wallets/1")) {
         walletCalls += 1;

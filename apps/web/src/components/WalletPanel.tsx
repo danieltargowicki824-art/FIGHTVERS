@@ -66,7 +66,7 @@ export function WalletPanel({ accountId, refreshToken = 0 }: WalletPanelProps) {
       </header>
       {error ? <p role="alert">{error}</p> : null}
       <ul data-testid="wallet-transactions">
-        {txs.map((tx) => {
+        {(Array.isArray(txs) ? txs : []).map((tx) => {
           const rawKind = tx.kind ?? "Transakcja";
           return (
             <li key={tx.id} data-tx-kind={rawKind}>
