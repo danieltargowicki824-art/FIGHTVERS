@@ -144,7 +144,7 @@ describe("App", () => {
         });
       }
       if (url.includes("/economy/shop")) {
-        return new Response(JSON.stringify({ items: [] }), { status: 200 });
+        return new Response(JSON.stringify([]), { status: 200 });
       }
       return new Response("{}", { status: 200 });
     });

@@ -85,7 +85,7 @@ export function ShopPanel({ accountId, onPurchased }: ShopPanelProps) {
       {loading && <p>Ładowanie katalogu…</p>}
       {statusMessage && <p role="status">{statusMessage}</p>}
       <ul>
-        {items.map((item) => (
+        {(Array.isArray(items) ? items : []).map((item) => (
           <li key={item.sku}>
             <strong>{item.name}</strong> ({item.category}) — {item.price} FV{" "}
             <button
