@@ -98,6 +98,11 @@ describe("App", () => {
 
     await waitFor(() => {
       expect(acceptSpy).toHaveBeenCalledTimes(1);
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Historia" }));
+
+    await waitFor(() => {
       expect(historySpy).toHaveBeenCalledTimes(2);
     });
   });
