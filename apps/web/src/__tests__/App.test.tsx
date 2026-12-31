@@ -1,4 +1,4 @@
-﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as challengesApi from "../api/challenges";
 import { App } from "../App";
@@ -60,6 +60,44 @@ describe("App", () => {
 
     await waitFor(() => {
       expect(createSpy).toHaveBeenCalledTimes(1);
+      expect(historySpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it("refreshes history/wallet state after accepting a challenge in battle screen", async () => {
+    const historySpy = vi
+      .spyOn(challengesApi, "fetchChallengeHistory")
+      .mockResolvedValue([
+        {
+          challenge_id: "ch-88",
+          status: "pending",
+          engine_version_used: "v2",
+        },
+      ]);
+
+    const acceptSpy = vi
+      .spyOn(challengesApi, "acceptChallenge")
+      .mockResolvedValue({
+        challenge_id: "ch-88",
+        status: "completed",
+        engine_version_used: "v2",
+        report: {
+          engine_version: "v2",
+          winner_id: "fighter-a",
+          summary_log: ["Settled"],
+        },
+      });
+
+    render(<App />);
+
+    const openBtn = await screen.findByRole("button", { name: "Otwórz" });
+    fireEvent.click(openBtn);
+
+    const acceptBtn = screen.getByRole("button", { name: /Akceptuj i symuluj/i });
+    fireEvent.click(acceptBtn);
+
+    await waitFor(() => {
+      expect(acceptSpy).toHaveBeenCalledTimes(1);
       expect(historySpy).toHaveBeenCalledTimes(2);
     });
   });
