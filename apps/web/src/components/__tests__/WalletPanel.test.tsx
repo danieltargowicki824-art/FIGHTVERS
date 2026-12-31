@@ -1,9 +1,10 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { WalletPanel } from "../WalletPanel";
 
 describe("WalletPanel", () => {
   afterEach(() => {
+    cleanup();
     vi.restoreAllMocks();
   });
 
@@ -17,6 +18,8 @@ describe("WalletPanel", () => {
           return new Response(
             JSON.stringify([
               { id: 1, account_id: 7, amount: 750, kind: "PURSE" },
+              { id: 2, account_id: 7, amount: -100, kind: "ENTRY_FEE" },
+              { id: 3, account_id: 7, amount: 100, kind: "ENTRY_FEE_REFUND" },
             ]),
             { status: 200, headers: { "Content-Type": "application/json" } },
           );
@@ -35,7 +38,10 @@ describe("WalletPanel", () => {
     await waitFor(() => {
       expect(screen.getByTestId("wallet-balance").textContent).toBe("500 FV");
     });
-    expect(screen.getByTestId("wallet-transactions").textContent).toContain("PURSE");
+    const txText = screen.getByTestId("wallet-transactions").textContent ?? "";
+    expect(txText).toContain("Nagroda z walki");
+    expect(txText).toContain("Wpisowe");
+    expect(txText).toContain("Zwrot wpisowego");
 
     rerender(<WalletPanel accountId={7} refreshToken={1} />);
 

@@ -11,6 +11,20 @@ interface WalletPanelProps {
   refreshToken?: number;
 }
 
+const TX_LABELS: Record<string, string> = {
+  PURSE: "Nagroda z walki",
+  ENTRY_FEE: "Wpisowe",
+  REFUND: "Zwrot wpisowego",
+  ENTRY_FEE_REFUND: "Zwrot wpisowego",
+  PAYOUT: "Wypłata puli",
+  ENTRY_FEE_PAYOUT: "Wypłata puli",
+};
+
+function formatTxKind(kind: string): string {
+  const normalized = kind.toUpperCase();
+  return TX_LABELS[normalized] ?? kind;
+}
+
 export function WalletPanel({ accountId, refreshToken = 0 }: WalletPanelProps) {
   const [wallet, setWallet] = useState<WalletResponse | null>(null);
   const [txs, setTxs] = useState<WalletTransactionResponse[]>([]);
@@ -52,8 +66,8 @@ export function WalletPanel({ accountId, refreshToken = 0 }: WalletPanelProps) {
       {error ? <p role="alert">{error}</p> : null}
       <ul data-testid="wallet-transactions">
         {txs.map((tx) => (
-          <li key={tx.id}>
-            <span>{tx.kind}</span>
+          <li key={tx.id} data-tx-kind={tx.kind}>
+            <span>{formatTxKind(tx.kind)}</span>
             <strong>{tx.amount > 0 ? `+${tx.amount}` : tx.amount}</strong>
           </li>
         ))}
