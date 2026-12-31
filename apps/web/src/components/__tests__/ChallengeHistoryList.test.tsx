@@ -1,4 +1,4 @@
-﻿import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChallengeHistoryList, type ChallengeHistoryItem } from "../ChallengeHistoryList";
 
@@ -52,5 +52,19 @@ describe("ChallengeHistoryList", () => {
 
     fireEvent.click(screen.getAllByRole("button", { name: "Otwórz" })[0]);
     expect(onSelect).toHaveBeenCalledWith("ch-3");
+  });
+  it("renders entry_fee badge when greater than zero", () => {
+    render(
+      <ChallengeHistoryList
+        items={[
+          {
+            challenge_id: "ch-fee",
+            status: "PENDING",
+            entry_fee: 150,
+          },
+        ]}
+      />
+    );
+    expect(screen.getByText(/Wpisowe:\s*150\s*FV/i)).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-﻿import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as challengesApi from "../../api/challenges";
 import { ChallengeAcceptPanel } from "../ChallengeAcceptPanel";
@@ -78,5 +78,8 @@ describe("ChallengeAcceptPanel", () => {
     const alert = await screen.findByRole("alert");
     expect(alert.textContent).toContain("503 Engine unavailable");
   });
+  it("renders entry fee info when provided", () => {
+    render(<ChallengeAcceptPanel challengeId="ch-fee" entryFee={200} />);
+    expect(screen.getByText(/Wpisowe:\s*200\s*FV/i)).toBeTruthy();
+  });
 });
-
