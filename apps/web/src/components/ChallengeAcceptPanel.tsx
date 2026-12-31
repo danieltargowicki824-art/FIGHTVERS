@@ -1,14 +1,16 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { acceptChallenge, type AcceptChallengeResponse, type EngineVersion } from "../api/challenges";
 
 interface ChallengeAcceptPanelProps {
   challengeId: string;
+  entryFee?: number;
   defaultEngine?: EngineVersion;
   onAccepted?: (response: AcceptChallengeResponse, requestedEngine?: EngineVersion) => void;
 }
 
 export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
   challengeId,
+  entryFee,
   defaultEngine,
   onAccepted,
 }) => {
@@ -34,6 +36,7 @@ export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
 
   return (
     <section className="challenge-accept-panel">
+      {(entryFee ?? 0) > 0 && <p className="entry-fee-info">Wpisowe: {entryFee} FV</p>}
       <h3>Akceptacja wyzwania</h3>
 
       <fieldset disabled={loading}>

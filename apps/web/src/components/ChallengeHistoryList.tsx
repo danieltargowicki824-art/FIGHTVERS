@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 export type EngineFilter = "all" | "auto" | "v1" | "v2";
 
@@ -55,6 +55,7 @@ export function ChallengeHistoryList({
           {filtered.map((item) => (
             <li key={item.challenge_id}>
               <span>{item.challenge_id}</span>
+              {(item.entry_fee ?? 0) > 0 && <span>Wpisowe: {item.entry_fee} FV</span>}
               <span>Silnik: {item.engine_version_used}</span>
               {item.fallback_from && (
                 <span role="status">fallback z {item.fallback_from}</span>
