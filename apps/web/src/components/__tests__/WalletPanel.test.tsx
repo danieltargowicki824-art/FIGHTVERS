@@ -49,4 +49,30 @@ describe("WalletPanel", () => {
       expect(screen.getByTestId("wallet-balance").textContent).toBe("1250 FV");
     });
   });
+
+  it("handles missing transaction kind safely", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes("/transactions")) {
+          return new Response(
+            JSON.stringify([{ id: 9, account_id: 7, amount: 50 }]),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({ account_id: 7, balance: 550, currency: "FV" }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }),
+    );
+
+    render(<WalletPanel accountId={7} refreshToken={0} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId("wallet-balance").textContent).toBe("550 FV");
+    });
+    expect(screen.getByTestId("wallet-transactions").textContent).toContain("Transakcja");
+  });
 });

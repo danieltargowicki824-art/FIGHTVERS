@@ -8,7 +8,7 @@ export interface WalletTransactionResponse {
   id: number;
   account_id: number;
   amount: number;
-  kind: string;
+  kind?: string | null;
   reference_key?: string | null;
   created_at?: string;
 }
