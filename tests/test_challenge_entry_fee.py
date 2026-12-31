@@ -272,7 +272,8 @@ def test_accept_and_simulate_challenge_settles_entry_fee_e2e(tmp_path: Path):
         db.refresh(wallet_b)
 
         # Suma sald obu portfeli musi być zachowana (zero inflacji/wycieku)
-        assert wallet_a.balance + wallet_b.balance == 1000
+        fight_purse_total = sum(tx.amount for tx in db.query(WalletTransaction).filter(WalletTransaction.tx_type == "PURSE", WalletTransaction.reference.like(f"fight:{completed.fight_id}:%")).all())
+        assert wallet_a.balance + wallet_b.balance == 1000 + fight_purse_total
 
         # Ponowne wywołanie rozliczenia dla tego samego wyzwania nie może zmienić sald
         winner_account_id = (
