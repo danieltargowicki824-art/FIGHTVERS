@@ -60,6 +60,7 @@ describe("ChallengeHistoryList", () => {
           {
             challenge_id: "ch-fee",
             status: "PENDING",
+            engine_version_used: "v1",
             entry_fee: 150,
           },
         ]}
