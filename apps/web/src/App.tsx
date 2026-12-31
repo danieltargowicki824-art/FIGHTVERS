@@ -26,8 +26,8 @@ type ActiveTab =
 export function App() {
   const [activeTab, setActiveTab] = useState<ActiveTab>("history");
   const [selectedChallengeId, setSelectedChallengeId] = useState<string | null>(null);
-  const [requestedEngine, setRequestedEngine] = useState<EngineVersion>("auto");
-  const [latestResponse, setLatestResponse] = useState<AcceptChallengeResponse | null>(null);
+  const [requestedEngine] = useState<EngineVersion>("auto");
+  const [latestResponse] = useState<AcceptChallengeResponse | null>(null);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [walletAccountId, setWalletAccountId] = useState(1);
 
