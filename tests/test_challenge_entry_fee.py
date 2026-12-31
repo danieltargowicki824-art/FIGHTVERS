@@ -98,3 +98,76 @@ def test_entry_fee_insufficient_balance_rolls_back_challenge(tmp_path: Path):
         assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 500
     finally:
         db.close()
+
+def test_ensure_sqlite_schema_adds_entry_fee_to_legacy_table(tmp_path: Path):
+    from sqlalchemy import text
+    from apps.api.db import ensure_sqlite_schema
+
+    db_path = tmp_path / "legacy.sqlite"
+    legacy_engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
+    with legacy_engine.begin() as conn:
+        conn.execute(
+            text(
+                """
+                CREATE TABLE challenges (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    challenger_fighter_id INTEGER NOT NULL,
+                    challenged_fighter_id INTEGER NOT NULL,
+                    seed INTEGER NOT NULL DEFAULT 42,
+                    rounds INTEGER NOT NULL DEFAULT 3,
+                    status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+                    fight_id INTEGER NULL
+                )
+                """
+            )
+        )
+        conn.execute(
+            text(
+                "INSERT INTO challenges (challenger_fighter_id, challenged_fighter_id) VALUES (1, 2)"
+            )
+        )
+
+    ensure_sqlite_schema(legacy_engine)
+    ensure_sqlite_schema(legacy_engine)
+
+    with legacy_engine.connect() as conn:
+        cols = [row[1] for row in conn.execute(text("PRAGMA table_info(challenges)"))]
+        row = conn.execute(text("SELECT entry_fee FROM challenges WHERE id = 1")).one()
+
+    assert "entry_fee" in cols
+    assert row[0] == 0
+
+
+def test_charge_challenge_entry_fee_is_idempotent(tmp_path: Path):
+    from apps.api.modules.economy.service import charge_challenge_entry_fee
+
+    db = _make_session(tmp_path)
+    try:
+        acc_a, _, _, _ = _seed_fighters(db)
+
+        tx1 = charge_challenge_entry_fee(
+            db,
+            challenge_id=99,
+            account_id=acc_a.id,
+            amount=150,
+            role="challenged",
+        )
+        tx2 = charge_challenge_entry_fee(
+            db,
+            challenge_id=99,
+            account_id=acc_a.id,
+            amount=150,
+            role="challenged",
+        )
+
+        assert tx1 is not None and tx2 is not None
+        assert tx1.id == tx2.id
+        assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 350
+        assert (
+            db.query(WalletTransaction)
+            .filter_by(idempotency_key=f"challenge-entry:99:challenged:{acc_a.id}")
+            .count()
+            == 1
+        )
+    finally:
+        db.close()
