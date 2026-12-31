@@ -104,4 +104,28 @@ describe("FightReportView", () => {
     expect(screen.getByText(/cut_brow/)).toBeTruthy();
     expect(screen.getByText(/Control against cage/)).toBeTruthy();
   });
+
+  it("renders round_scores table rows and total rounds", () => {
+    render(
+      <FightReportView
+        response={{
+          challenge_id: "ch-rounds",
+          status: "completed",
+          engine_version_used: "v2",
+          report: {
+            engine_version: "v2",
+            winner_id: "fighter-a",
+            round_scores: [
+              { round: 1, a: 10, b: 9 },
+              { round: 2, a: 9, b: 10 },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.getAllByText("9").length).toBeGreaterThanOrEqual(2);
+  });
 });
