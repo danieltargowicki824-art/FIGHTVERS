@@ -20,7 +20,8 @@ const TX_LABELS: Record<string, string> = {
   ENTRY_FEE_PAYOUT: "Wypłata puli",
 };
 
-function formatTxKind(kind: string): string {
+function formatTxKind(kind?: string | null): string {
+  if (!kind) return "Transakcja";
   const normalized = kind.toUpperCase();
   return TX_LABELS[normalized] ?? kind;
 }
@@ -65,12 +66,15 @@ export function WalletPanel({ accountId, refreshToken = 0 }: WalletPanelProps) {
       </header>
       {error ? <p role="alert">{error}</p> : null}
       <ul data-testid="wallet-transactions">
-        {txs.map((tx) => (
-          <li key={tx.id} data-tx-kind={tx.kind}>
-            <span>{formatTxKind(tx.kind)}</span>
-            <strong>{tx.amount > 0 ? `+${tx.amount}` : tx.amount}</strong>
-          </li>
-        ))}
+        {txs.map((tx) => {
+          const rawKind = tx.kind ?? "Transakcja";
+          return (
+            <li key={tx.id} data-tx-kind={rawKind}>
+              <span>{formatTxKind(tx.kind)}</span>
+              <strong>{tx.amount > 0 ? `+${tx.amount}` : tx.amount}</strong>
+            </li>
+          );
+        })}
         {!loading && !error && txs.length === 0 ? (
           <li>Brak transakcji</li>
         ) : null}
