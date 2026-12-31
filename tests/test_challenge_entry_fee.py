@@ -171,3 +171,62 @@ def test_charge_challenge_entry_fee_is_idempotent(tmp_path: Path):
         )
     finally:
         db.close()
+
+def test_settle_challenge_entry_fee_payout_is_idempotent(tmp_path: Path):
+    from apps.api.modules.economy.service import settle_challenge_entry_fee
+
+    db = _make_session(tmp_path)
+    try:
+        acc_a, acc_b, _, _ = _seed_fighters(db)
+
+        tx1 = settle_challenge_entry_fee(
+            db,
+            challenge_id=101,
+            entry_fee=100,
+            challenger_account_id=acc_a.id,
+            challenged_account_id=acc_b.id,
+            winner_account_id=acc_a.id,
+        )
+        tx2 = settle_challenge_entry_fee(
+            db,
+            challenge_id=101,
+            entry_fee=100,
+            challenger_account_id=acc_a.id,
+            challenged_account_id=acc_b.id,
+            winner_account_id=acc_a.id,
+        )
+
+        assert len(tx1) == 1 and len(tx2) == 1
+        assert tx1[0].id == tx2[0].id
+        assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 700
+        assert (
+            db.query(WalletTransaction)
+            .filter_by(idempotency_key=f"challenge-entry-payout:101:{acc_a.id}")
+            .count()
+            == 1
+        )
+    finally:
+        db.close()
+
+
+def test_settle_challenge_entry_fee_draw_refunds_both(tmp_path: Path):
+    from apps.api.modules.economy.service import settle_challenge_entry_fee
+
+    db = _make_session(tmp_path)
+    try:
+        acc_a, acc_b, _, _ = _seed_fighters(db)
+
+        txs = settle_challenge_entry_fee(
+            db,
+            challenge_id=102,
+            entry_fee=100,
+            challenger_account_id=acc_a.id,
+            challenged_account_id=acc_b.id,
+            winner_account_id=None,
+        )
+
+        assert len(txs) == 2
+        assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 600
+        assert db.query(Wallet).filter_by(account_id=acc_b.id).one().balance == 600
+    finally:
+        db.close()

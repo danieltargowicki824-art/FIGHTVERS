@@ -5,6 +5,7 @@ from apps.api.modules.challenges.models import Challenge
 from apps.api.modules.economy.service import (
     charge_challenge_entry_fee,
     refund_challenge_entry_fee,
+    settle_challenge_entry_fee,
 )
 from apps.api.modules.fighters.models import Fighter
 from apps.api.modules.fights.service import simulate_fight
@@ -155,6 +156,22 @@ def accept_and_simulate_challenge(
             engine_version=engine_version,
             commit=False,
         )
+        winner_account_id = None
+        if fight.winner_id == challenger.id:
+            winner_account_id = challenger.account_id
+        elif fight.winner_id == challenged.id:
+            winner_account_id = challenged.account_id
+
+        if getattr(challenge, "entry_fee", 0) > 0:
+            settle_challenge_entry_fee(
+                db,
+                challenge_id=challenge.id,
+                entry_fee=getattr(challenge, "entry_fee", 0),
+                challenger_account_id=challenger.account_id,
+                challenged_account_id=challenged.account_id,
+                winner_account_id=winner_account_id,
+            )
+
         challenge.status = "COMPLETED"
         challenge.fight_id = fight.id
         db.commit()

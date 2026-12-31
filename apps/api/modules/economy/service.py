@@ -134,3 +134,39 @@ def refund_challenge_entry_fee(
         reference=f"challenge:{challenge_id}:entry_fee:refund",
         idempotency_key=f"challenge-entry-refund:{challenge_id}:{account_id}",
     )
+
+def settle_challenge_entry_fee(
+    db: Session,
+    *,
+    challenge_id: int,
+    entry_fee: int,
+    challenger_account_id: int,
+    challenged_account_id: int,
+    winner_account_id: int | None,
+) -> list[WalletTransaction]:
+    if entry_fee <= 0:
+        return []
+
+    if winner_account_id is not None:
+        pool = entry_fee * 2
+        tx = apply_transaction(
+            db,
+            account_id=winner_account_id,
+            tx_type="PURSE",
+            amount=pool,
+            reference=f"challenge:{challenge_id}:entry_fee:payout",
+            idempotency_key=f"challenge-entry-payout:{challenge_id}:{winner_account_id}",
+        )
+        return [tx]
+
+    txs: list[WalletTransaction] = []
+    for account_id in (challenger_account_id, challenged_account_id):
+        refund_tx = refund_challenge_entry_fee(
+            db,
+            challenge_id=challenge_id,
+            account_id=account_id,
+            amount=entry_fee,
+        )
+        if refund_tx is not None:
+            txs.append(refund_tx)
+    return txs
