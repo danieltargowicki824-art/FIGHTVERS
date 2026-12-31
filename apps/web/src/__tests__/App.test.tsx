@@ -15,6 +15,7 @@ describe("App", () => {
         challenge_id: "ch-77",
         status: "completed",
         engine_version_used: "v2",
+        entry_fee: 150,
       },
     ]);
 
@@ -25,6 +26,7 @@ describe("App", () => {
 
     expect(screen.getByRole("status").textContent).toContain("Wybrane wyzwanie: ch-77");
     expect(screen.getAllByText(/Akceptacja wyzwania/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText(/Wpisowe:\s*150\s*FV/i)).toBeTruthy();
   });
 
   it("refreshes challenge history after creating a new challenge", async () => {
