@@ -7,6 +7,7 @@ import {
 import { ChallengeBattleScreen } from "./components/ChallengeBattleScreen";
 import { ChallengeCreatePanel } from "./components/ChallengeCreatePanel";
 import { ChallengeHistorySection } from "./components/ChallengeHistorySection";
+import type { ChallengeHistoryItem } from "./components/ChallengeHistoryList";
 import { FightReportView } from "./components/FightReportView";
 import { AuthSessionBar } from "./components/AuthSessionBar";
 import { FighterPhysiologyPanel } from "./components/FighterPhysiologyPanel";
@@ -30,10 +31,21 @@ export function App() {
   const [latestResponse] = useState<AcceptChallengeResponse | null>(null);
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [walletAccountId, setWalletAccountId] = useState(1);
+  const [entryFeesById, setEntryFeesById] = useState<Record<string, number>>({});
 
   const handleSelectChallenge = (challengeId: string) => {
     setSelectedChallengeId(challengeId);
     setActiveTab("battle");
+  };
+
+  const handleHistoryLoaded = (items: ChallengeHistoryItem[]) => {
+    const nextFees: Record<string, number> = {};
+    for (const item of items) {
+      if (typeof item.entry_fee === "number") {
+        nextFees[item.challenge_id] = item.entry_fee;
+      }
+    }
+    setEntryFeesById(nextFees);
   };
 
   const handleCreated = () => {
@@ -117,6 +129,7 @@ export function App() {
             key={historyRefreshKey}
             loadHistory={fetchChallengeHistory}
             onSelectChallenge={handleSelectChallenge}
+            onHistoryLoaded={handleHistoryLoaded}
           />
         </section>
       )}
@@ -125,6 +138,7 @@ export function App() {
         <section className="challenge-workspace">
           <ChallengeBattleScreen
             challengeId={selectedChallengeId}
+            entryFee={entryFeesById[selectedChallengeId]}
             defaultEngine={requestedEngine === "auto" ? undefined : requestedEngine}
             onSettled={handleSettled}
           />
