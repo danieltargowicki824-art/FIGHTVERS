@@ -35,7 +35,7 @@ export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
   }
 
   return (
-    <section className="challenge-accept-panel">
+    <section className="challenge-accept-panel" data-engine-selected={selectedEngine}>
       {(entryFee ?? 0) > 0 && <p className="entry-fee-info">Wpisowe: {entryFee} FV</p>}
       <h3>Akceptacja wyzwania</h3>
 
@@ -81,4 +81,3 @@ export const ChallengeAcceptPanel: React.FC<ChallengeAcceptPanelProps> = ({
     </section>
   );
 };
-
