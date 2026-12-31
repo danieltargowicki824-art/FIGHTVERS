@@ -27,10 +27,10 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
       <header>
         <h3>Raport walki — wyzwanie {response.challenge_id}</h3>
         <div>
-          <span data-testid="engine-badge" data-engine={effectiveEngine}>Silnik: {effectiveEngine}</span>
-          {isFallback && (
-            <span role="status"> (fallback z {requestedEngine})</span>
-          )}
+          <span data-testid="engine-badge" data-engine={effectiveEngine}>
+            Silnik: {effectiveEngine}
+          </span>
+          {isFallback && <span role="status"> (fallback z {requestedEngine})</span>}
         </div>
         <p>
           Zwycięzca: <strong>{report.winner_id ?? "Remis / brak danych"}</strong>
@@ -62,11 +62,11 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
               </tr>
             </thead>
             <tbody>
-              {roundScores.map((r) => (
-                <tr key={r.round}>
-                  <td>{r.round}</td>
-                  <td>{r.a}</td>
-                  <td>{r.b}</td>
+              {roundScores.map((r, idx) => (
+                <tr key={r.round !== undefined ? `round-${r.round}-${idx}` : `round-${idx}`}>
+                  <td>{r.round ?? idx + 1}</td>
+                  <td>{r.a ?? r.fighter_a ?? "-"}</td>
+                  <td>{r.b ?? r.fighter_b ?? "-"}</td>
                 </tr>
               ))}
             </tbody>
@@ -80,16 +80,23 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
         <h4>Fizjologia i kontuzje</h4>
         {physiologyDeltas.length > 0 ? (
           <ul>
-            {physiologyDeltas.map((delta, idx) => (
-              <li key={`${delta.fighterId}-${idx}`}>
-                <strong>{delta.fighterId}</strong>
-                {delta.staminaDelta !== undefined && ` | stamina: ${delta.staminaDelta}`}
-                {delta.fatigueDelta !== undefined && ` | zmęczenie: ${delta.fatigueDelta}`}
-                {delta.injuries && delta.injuries.length > 0 && (
-                  <span> | kontuzje: {delta.injuries.join(", ")}</span>
-                )}
-              </li>
-            ))}
+            {physiologyDeltas.map((delta, idx) => {
+              const injuries = Array.isArray(delta.injuries)
+                ? delta.injuries.map((inj) =>
+                    typeof inj === "string" ? inj : JSON.stringify(inj)
+                  )
+                : [];
+              const fatigueDelta = (delta as { fatigueDelta?: unknown }).fatigueDelta;
+
+              return (
+                <li key={`${delta.fighterId}-${idx}`}>
+                  <strong>{delta.fighterId}</strong>
+                  {delta.staminaDelta !== undefined && ` | stamina: ${delta.staminaDelta}`}
+                  {fatigueDelta !== undefined && ` | zmęczenie: ${String(fatigueDelta)}`}
+                  {injuries.length > 0 && <span> | kontuzje: {injuries.join(", ")}</span>}
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <p>Brak danych fizjologii dla tego wpisu.</p>
@@ -101,9 +108,9 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
         {events.length > 0 ? (
           <ol>
             {events.map((ev, idx) => (
-              <li key={`${ev.type}-${idx}`}>
+              <li key={`${ev.type ?? "event"}-${idx}`}>
                 {ev.round !== undefined ? `[R${ev.round}] ` : ""}
-                <strong>{ev.type}:</strong> {ev.summary}
+                <strong>{ev.type ?? "zdarzenie"}:</strong> {ev.summary ?? ev.description ?? ""}
               </li>
             ))}
           </ol>
@@ -117,8 +124,6 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
           <p>Brak logów zdarzeń dla tego wpisu.</p>
         )}
       </section>
-</article>
+    </article>
   );
 };
-
-
