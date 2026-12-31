@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ChallengeHistoryList,
   type ChallengeHistoryItem,
@@ -22,6 +22,8 @@ export function ChallengeHistorySection({
   const [items, setItems] = useState<ChallengeHistoryItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const onHistoryLoadedRef = useRef(onHistoryLoaded);
+  onHistoryLoadedRef.current = onHistoryLoaded;
 
   useEffect(() => {
     let active = true;
@@ -32,7 +34,7 @@ export function ChallengeHistorySection({
       .then((data) => {
         if (!active) return;
         setItems(data);
-        onHistoryLoaded?.(data);
+        onHistoryLoadedRef.current?.(data);
       })
       .catch((err: unknown) => {
         if (!active) return;
@@ -45,7 +47,7 @@ export function ChallengeHistorySection({
     return () => {
       active = false;
     };
-  }, [loadHistory, onHistoryLoaded]);
+  }, [loadHistory]);
 
   if (loading) {
     return <p role="status">Ładowanie historii wyzwań...</p>;

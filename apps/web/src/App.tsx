@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import {
   fetchChallengeHistory,
   type AcceptChallengeResponse,
@@ -38,7 +38,7 @@ export function App() {
     setActiveTab("battle");
   };
 
-  const handleHistoryLoaded = (items: ChallengeHistoryItem[]) => {
+  const handleHistoryLoaded = useCallback((items: ChallengeHistoryItem[]) => {
     const nextFees: Record<string, number> = {};
     for (const item of items) {
       if (typeof item.entry_fee === "number") {
@@ -46,7 +46,7 @@ export function App() {
       }
     }
     setEntryFeesById(nextFees);
-  };
+  }, []);
 
   const handleCreated = () => {
     setHistoryRefreshKey((k) => k + 1);
