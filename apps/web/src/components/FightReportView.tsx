@@ -1,4 +1,4 @@
-﻿import React from "react";
+import React from "react";
 import type { AcceptChallengeResponse, EngineVersion, FightReport } from "../api/challenges";
 
 interface FightReportViewProps {
@@ -27,7 +27,7 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
       <header>
         <h3>Raport walki — wyzwanie {response.challenge_id}</h3>
         <div>
-          <span>Silnik: {effectiveEngine}</span>
+          <span data-testid="engine-badge" data-engine={effectiveEngine}>Silnik: {effectiveEngine}</span>
           {isFallback && (
             <span role="status"> (fallback z {requestedEngine})</span>
           )}
@@ -110,7 +110,7 @@ export const FightReportView: React.FC<FightReportViewProps> = ({
         ) : summaryLog.length > 0 ? (
           <ul>
             {summaryLog.map((line, idx) => (
-              <li key={idx}>{line}</li>
+              <li key={`${idx}-${line.slice(0, 24)}`}>{line}</li>
             ))}
           </ul>
         ) : (

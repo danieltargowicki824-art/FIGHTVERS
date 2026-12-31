@@ -1,4 +1,4 @@
-﻿import { render, screen } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { FightReportView } from "../FightReportView";
 
@@ -49,5 +49,29 @@ describe("FightReportView", () => {
     expect(screen.getByRole("status").textContent).toContain("fallback z v2");
     expect(screen.getByText(/Brak danych fizjologii dla tego wpisu/i)).toBeTruthy();
     expect(screen.getByText(/Legacy KO in round 2/i)).toBeTruthy();
+  });
+
+  it("renders fatigueDelta and stats entries when present", () => {
+    render(
+      <FightReportView
+        response={{
+          challenge_id: "ch-stats",
+          status: "completed",
+          engine_version_used: "v2",
+          report: {
+            engine_version: "v2",
+            winner_id: "fighter-b",
+            stats: { strikes_landed: 42, accuracy: "64%" },
+            physiology_deltas: [
+              { fighterId: "fighter-b", staminaDelta: -5, fatigueDelta: 18 },
+            ],
+          },
+        }}
+      />
+    );
+
+    expect(screen.getByTestId("engine-badge").getAttribute("data-engine")).toBe("v2");
+    expect(screen.getByText(/strikes_landed: 42/i)).toBeTruthy();
+    expect(screen.getByText(/zmęczenie: 18/i)).toBeTruthy();
   });
 });
