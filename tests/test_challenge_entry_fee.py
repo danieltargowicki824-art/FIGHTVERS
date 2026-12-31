@@ -1,0 +1,100 @@
+from pathlib import Path
+from fastapi import HTTPException
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from apps.api.db import Base
+from apps.api.modules.auth.models import Account
+from apps.api.modules.challenges.models import Challenge
+from apps.api.modules.challenges.service import (
+    accept_and_simulate_challenge,
+    create_challenge,
+    decline_challenge,
+)
+from apps.api.modules.economy.models import Wallet, WalletTransaction
+from apps.api.modules.economy.service import apply_transaction, get_or_create_wallet
+from apps.api.modules.fighters.models import Fighter
+from apps.api.modules.fights.models import Fight
+
+
+def _make_session(tmp_path: Path):
+    db_path = tmp_path / "entry_fee.sqlite"
+    engine = create_engine(f"sqlite:///{db_path}", connect_args={"check_same_thread": False})
+    Base.metadata.create_all(bind=engine)
+    SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+    return SessionLocal()
+
+
+def _seed_fighters(db):
+    acc_a = Account(player_id="player-a", username="alpha", email="a@example.com", password_hash="x")
+    acc_b = Account(player_id="player-b", username="beta", email="b@example.com", password_hash="x")
+    db.add_all([acc_a, acc_b])
+    db.commit()
+    db.refresh(acc_a)
+    db.refresh(acc_b)
+
+    f_a = Fighter(account_id=acc_a.id, ring_name="Alpha", gender="M", weight_class="LW", stance="ORTHODOX")
+    f_b = Fighter(account_id=acc_b.id, ring_name="Beta", gender="M", weight_class="LW", stance="SOUTHPAW")
+    db.add_all([f_a, f_b])
+    db.commit()
+    db.refresh(f_a)
+    db.refresh(f_b)
+
+    get_or_create_wallet(db, acc_a.id)
+    get_or_create_wallet(db, acc_b.id)
+    apply_transaction(db, account_id=acc_a.id, tx_type="CREDIT", amount=500, reference="seed", idempotency_key="seed-a")
+    apply_transaction(db, account_id=acc_b.id, tx_type="CREDIT", amount=500, reference="seed", idempotency_key="seed-b")
+    return acc_a, acc_b, f_a, f_b
+
+
+def test_entry_fee_decline_refunds_challenger_idempotently(tmp_path: Path):
+    db = _make_session(tmp_path)
+    try:
+        acc_a, acc_b, f_a, f_b = _seed_fighters(db)
+
+        ch = create_challenge(
+            db,
+            actor_account_id=acc_a.id,
+            challenger_fighter_id=f_a.id,
+            challenged_fighter_id=f_b.id,
+            entry_fee=200,
+        )
+        assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 300
+
+        declined = decline_challenge(db, actor_account_id=acc_b.id, challenge_id=ch.id)
+        assert declined.status == "DECLINED"
+        assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 500
+
+        refund_txs = (
+            db.query(WalletTransaction)
+            .filter_by(idempotency_key=f"challenge-entry-refund:{ch.id}:{acc_a.id}")
+            .all()
+        )
+        assert len(refund_txs) == 1
+        assert refund_txs[0].tx_type == "CREDIT"
+        assert refund_txs[0].amount == 200
+    finally:
+        db.close()
+
+
+def test_entry_fee_insufficient_balance_rolls_back_challenge(tmp_path: Path):
+    db = _make_session(tmp_path)
+    try:
+        acc_a, acc_b, f_a, f_b = _seed_fighters(db)
+
+        try:
+            create_challenge(
+                db,
+                actor_account_id=acc_a.id,
+                challenger_fighter_id=f_a.id,
+                challenged_fighter_id=f_b.id,
+                entry_fee=900,
+            )
+            assert False, "Expected 409 HTTPException"
+        except HTTPException as exc:
+            assert exc.status_code == 409
+
+        assert db.query(Challenge).count() == 0
+        assert db.query(Wallet).filter_by(account_id=acc_a.id).one().balance == 500
+    finally:
+        db.close()

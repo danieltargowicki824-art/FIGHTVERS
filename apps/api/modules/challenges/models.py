@@ -11,6 +11,7 @@ class Challenge(Base):
     challenged_fighter_id: Mapped[int] = mapped_column(ForeignKey("fighters.id"), nullable=False, index=True)
     seed: Mapped[int] = mapped_column(Integer, nullable=False, default=42)
     rounds: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    entry_fee: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
     fight_id: Mapped[int | None] = mapped_column(ForeignKey("fights.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(

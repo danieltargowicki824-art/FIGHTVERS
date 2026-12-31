@@ -96,3 +96,41 @@ def settle_fight_purse(
         )
 
     return txs
+
+def charge_challenge_entry_fee(
+    db: Session,
+    *,
+    challenge_id: int,
+    account_id: int,
+    amount: int,
+    role: str,
+) -> WalletTransaction | None:
+    if amount <= 0:
+        return None
+    return apply_transaction(
+        db,
+        account_id=account_id,
+        tx_type="ENTRY_FEE",
+        amount=amount,
+        reference=f"challenge:{challenge_id}:entry_fee:{role}",
+        idempotency_key=f"challenge-entry:{challenge_id}:{role}:{account_id}",
+    )
+
+
+def refund_challenge_entry_fee(
+    db: Session,
+    *,
+    challenge_id: int,
+    account_id: int,
+    amount: int,
+) -> WalletTransaction | None:
+    if amount <= 0:
+        return None
+    return apply_transaction(
+        db,
+        account_id=account_id,
+        tx_type="CREDIT",
+        amount=amount,
+        reference=f"challenge:{challenge_id}:entry_fee:refund",
+        idempotency_key=f"challenge-entry-refund:{challenge_id}:{account_id}",
+    )

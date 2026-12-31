@@ -29,6 +29,7 @@ def create_challenge_endpoint(
             actor_account_id=current_account.id,
             challenger_fighter_id=payload.challenger_fighter_id,
             challenged_fighter_id=payload.challenged_fighter_id,
+            entry_fee=payload.entry_fee,
             seed=payload.seed,
             rounds=payload.rounds,
         )
