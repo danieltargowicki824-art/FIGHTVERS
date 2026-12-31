@@ -157,9 +157,9 @@ def accept_and_simulate_challenge(
             commit=False,
         )
         winner_account_id = None
-        if fight.winner_id == challenger.id:
+        if getattr(fight, "winner_id", None) == challenger.id:
             winner_account_id = challenger.account_id
-        elif fight.winner_id == challenged.id:
+        elif getattr(fight, "winner_id", None) == challenged.id:
             winner_account_id = challenged.account_id
 
         if getattr(challenge, "entry_fee", 0) > 0:
